@@ -10,8 +10,39 @@
     "faq": 0,
     "general": 4
   },
-  "competitorAccesses": [],
+  "competitorAccesses": [
+    {
+      "runnerId": "SRR-2026-0014",
+      "runnerName": "PruebaManual Rioja",
+      "documentNumber": "99887762",
+      "whatsapp": "999000222",
+      "accessCount": 1,
+      "lastAccess": "2026-11-30T20:29:37.989Z"
+    },
+    {
+      "runnerId": "SR-2026-0017",
+      "runnerName": "PruebaManual Tarapoto",
+      "documentNumber": "99887761",
+      "whatsapp": "999000111",
+      "accessCount": 1,
+      "lastAccess": "2026-11-30T20:29:37.982Z"
+    }
+  ],
   "activityLog": [
+    {
+      "id": "1796070577989-w8cp6j",
+      "type": "runner_login",
+      "title": "Atleta consultó Mi Espacio",
+      "description": "PruebaManual Rioja (DNI: 99887762) revisó su credencial y QR",
+      "timestamp": "2026-11-30T20:29:37.989Z"
+    },
+    {
+      "id": "1796070577982-wt2xyv",
+      "type": "runner_login",
+      "title": "Atleta consultó Mi Espacio",
+      "description": "PruebaManual Tarapoto (DNI: 99887761) revisó su credencial y QR",
+      "timestamp": "2026-11-30T20:29:37.982Z"
+    },
     {
       "id": "1793335902418-hprxja",
       "type": "qr_scan",
