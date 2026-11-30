@@ -33,6 +33,8 @@ import {
   fetchRegistrationsFirestore,
   mergeRegistrationsLists,
   reserveNextSantaRunNumber,
+  OFFICIAL_PROMO_CODE,
+  isValidPromoCode,
 } from '../utils/checkinManager';
 import {
   syncRunnerMediaViaAppsScript,
@@ -147,11 +149,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [submitStage, setSubmitStage] = useState<string>('Procesando Inscripción...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Base price: S/ 70.00 (15% OFF -> S/ 59.50 por atleta edición anterior O código promocional)
+  // Base price: S/ 70.00 (15% OFF -> S/ 59.50 por atleta edición anterior O código promocional oficial GO6K)
   const regularPrice = 70.0;
   const discountedPrice = 59.5;
   const normalizedPromoCode = promoCode.trim().toUpperCase();
-  const hasPromoDiscount = normalizedPromoCode.length >= 2;
+  const hasPromoDiscount = isValidPromoCode(normalizedPromoCode);
+  const hasInvalidPromoCode = normalizedPromoCode.length > 0 && !hasPromoDiscount;
   const hasAnyDiscount = hasPreviousDiscount || hasPromoDiscount;
   const finalPrice = hasAnyDiscount ? discountedPrice : regularPrice;
 
@@ -239,8 +242,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         emergencyContactPhone: emergencyContactPhone.trim(),
         willWearCostume: false,
         paymentMethod: 'Yape',
-        promoCode: normalizedPromoCode || undefined,
-        paymentReference: normalizedPromoCode || 'Yape Directo',
+        promoCode: hasPromoDiscount ? OFFICIAL_PROMO_CODE : undefined,
+        paymentReference: hasPromoDiscount ? OFFICIAL_PROMO_CODE : 'Yape Directo',
         amountPaid: finalPrice,
         hasPreviousDiscount: hasAnyDiscount,
         paymentStatus: 'No Verificado',
@@ -722,8 +725,20 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <div>
                 <label className="block text-xs font-mono text-neutral-300 uppercase mb-1.5 font-bold flex items-center justify-between">
                   <span>Código Promocional</span>
-                  <span className="text-[10px] text-amber-400 font-mono font-bold">
-                    {hasPromoDiscount ? '✓ 15% OFF Aplicado' : 'Opcional (15% OFF)'}
+                  <span
+                    className={`text-[10px] font-mono font-bold ${
+                      hasPromoDiscount
+                        ? 'text-emerald-400'
+                        : hasInvalidPromoCode
+                          ? 'text-red-400'
+                          : 'text-amber-400'
+                    }`}
+                  >
+                    {hasPromoDiscount
+                      ? '✓ 15% OFF Aplicado'
+                      : hasInvalidPromoCode
+                        ? 'Código no válido'
+                        : 'Opcional (15% OFF)'}
                   </span>
                 </label>
                 <input
@@ -732,20 +747,26 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   id="promoCode"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                  placeholder="Ej: OHANA15 o código de aliado"
+                  placeholder="Ingresa tu código promocional"
                   className={`w-full px-4 py-3 rounded-xl bg-neutral-900 border text-white placeholder-neutral-500 font-mono uppercase text-sm focus:outline-none transition ${
                     hasPromoDiscount
-                      ? 'border-amber-400 focus:ring-2 focus:ring-amber-400/20'
-                      : 'border-neutral-800 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
+                      ? 'border-emerald-400 focus:ring-2 focus:ring-emerald-400/20'
+                      : hasInvalidPromoCode
+                        ? 'border-red-500/80 focus:ring-2 focus:ring-red-500/20'
+                        : 'border-neutral-800 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
                   }`}
                 />
                 <span className="text-[10px] text-neutral-400 mt-1 block font-sans">
                   {hasPromoDiscount ? (
-                    <span className="text-amber-300 font-semibold">
-                      ✓ Descuento 15% aplicado con código {normalizedPromoCode} (Pagarás S/ 59.50 aunque no hayas corrido en Halloween).
+                    <span className="text-emerald-300 font-semibold">
+                      ✓ Código {OFFICIAL_PROMO_CODE} válido — Descuento 15% aplicado (Pagarás S/ 59.50 aunque no hayas corrido en Halloween).
+                    </span>
+                  ) : hasInvalidPromoCode ? (
+                    <span className="text-red-400 font-semibold">
+                      El código ingresado no es válido. Verifica tu código para activar el 15% OFF.
                     </span>
                   ) : (
-                    'Si tienes un código promocional, ingrésalo aquí para activar el 15% de descuento (S/ 59.50) aunque sea tu primera carrera.'
+                    'Si tienes un código promocional oficial, ingrésalo aquí para activar el 15% de descuento (S/ 59.50) aunque sea tu primera carrera.'
                   )}
                 </span>
               </div>

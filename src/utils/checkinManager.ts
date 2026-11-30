@@ -152,6 +152,12 @@ export function isCloudSantaRunner(r?: Partial<RunnerRegistration> | null): bool
   return isTarapotoRunner(r) || isRiojaRunner(r);
 }
 
+export const OFFICIAL_PROMO_CODE = 'GO6K';
+
+export function isValidPromoCode(code?: string | null): boolean {
+  return String(code || '').trim().toUpperCase() === OFFICIAL_PROMO_CODE;
+}
+
 /**
  * Builds a clean, ordered, text-only registration document for Cloud Firestore.
  * Photos and payment vouchers live EXCLUSIVELY in Google Drive (never in Firestore).
@@ -167,6 +173,8 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
   const emergencyPhone = sanitizeTextOnlyField(runner.emergencyContactPhone);
   const cleanTShirt = sanitizeTextOnlyField(runner.tShirtSize);
   const cleanCategory = sanitizeTextOnlyField(runner.raceCategory);
+  const cleanPromo = sanitizeTextOnlyField(runner.promoCode).toUpperCase();
+  const hasValidPromo = isValidPromoCode(cleanPromo);
 
   const ordered: Record<string, any> = {
     // 1. Orden e Identificación
@@ -202,9 +210,7 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
 
     // 3. Datos de Pago, Código Promocional y Sorteo (solo texto)
     paymentMethod: runner.paymentMethod || 'Yape',
-    ...(sanitizeTextOnlyField(runner.promoCode)
-      ? { promoCode: sanitizeTextOnlyField(runner.promoCode).toUpperCase() }
-      : {}),
+    ...(hasValidPromo ? { promoCode: OFFICIAL_PROMO_CODE } : {}),
     paymentReference: sanitizeTextOnlyField(runner.paymentReference),
     amountPaid:
       typeof runner.amountPaid === 'number'
@@ -213,11 +219,11 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
           ? cleanCategory === 'Kids 2K'
             ? 25
             : 35
-          : runner.hasPreviousDiscount || Boolean(sanitizeTextOnlyField(runner.promoCode))
+          : runner.hasPreviousDiscount || hasValidPromo
             ? 59.5
             : 70,
     hasPreviousDiscount: Boolean(
-      runner.hasPreviousDiscount || (!isRioja && Boolean(sanitizeTextOnlyField(runner.promoCode)))
+      runner.hasPreviousDiscount || (!isRioja && hasValidPromo)
     ),
     paymentStatus: runner.paymentStatus || 'No Verificado',
     ...(sanitizeTextOnlyField(runner.turkeyRaffleTicket)

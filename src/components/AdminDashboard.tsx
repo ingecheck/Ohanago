@@ -14,6 +14,8 @@ import {
   isRiojaRunner,
   isTarapotoRunner,
   isCloudSantaRunner,
+  OFFICIAL_PROMO_CODE,
+  isValidPromoCode,
 } from '../utils/checkinManager';
 import { resetAnalyticsSafe } from '../utils/analytics';
 import { doc, setDoc, getDoc, deleteField } from 'firebase/firestore';
@@ -217,11 +219,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const newAge = Number(editAgeValue) || editingRunner.age || (editingIsRioja && editRaceCategoryValue === 'Kids 2K' ? 10 : 25);
     const newTShirtSize = editingIsRioja ? undefined : (editTShirtSizeValue || 'M');
     const newRaceCategory = editingIsRioja ? editRaceCategoryValue : editingRunner.raceCategory;
-    const newPromoCode = editPaymentRefValue.trim().toUpperCase();
-    const hadPromoCode = Boolean((editingRunner.promoCode || '').trim());
+    const rawPromoCode = editPaymentRefValue.trim().toUpperCase();
+    const validNewPromo = isValidPromoCode(rawPromoCode);
+    const newPromoCode = validNewPromo ? OFFICIAL_PROMO_CODE : '';
+    const hadValidPromoCode = isValidPromoCode(editingRunner.promoCode);
     const newHasDiscount = editingIsRioja
-      ? Boolean(newPromoCode)
-      : Boolean(newPromoCode) || (Boolean(editingRunner.hasPreviousDiscount) && !hadPromoCode);
+      ? validNewPromo
+      : validNewPromo || (Boolean(editingRunner.hasPreviousDiscount) && !hadValidPromoCode);
     const newAmountPaid = editingIsRioja
       ? editRaceCategoryValue === 'Kids 2K'
         ? 25.0
@@ -2244,9 +2248,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 PROMO: {runner.promoCode}
                               </span>
                             )}
-                            {!runnerIsRioja && (runner.hasPreviousDiscount || runner.promoCode) && (
+                            {!runnerIsRioja && (runner.hasPreviousDiscount || isValidPromoCode(runner.promoCode)) && (
                               <span className="text-[9px] bg-red-950 text-red-300 px-1.5 py-0.5 rounded border border-red-500/40 font-bold">
-                                {runner.promoCode ? '15% PROMO' : '15% OHANA'}
+                                {isValidPromoCode(runner.promoCode) ? '15% PROMO' : '15% OHANA'}
                               </span>
                             )}
                           </div>
@@ -2816,17 +2820,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div>
                 <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1 flex items-center justify-between">
                   <span>Código Promocional</span>
-                  {!isRiojaRunner(editingRunner) && (
-                    <span className="text-[10px] text-amber-400 font-mono normal-case">
-                      Si ingresas código aplica 15% OFF (S/ 59.50)
-                    </span>
-                  )}
+                  <span className="text-[10px] text-amber-400 font-mono normal-case">
+                    {!isRiojaRunner(editingRunner)
+                      ? `Código válido: ${OFFICIAL_PROMO_CODE} (15% OFF → S/ 59.50)`
+                      : `Código válido: ${OFFICIAL_PROMO_CODE}`}
+                  </span>
                 </label>
                 <input
                   type="text"
                   value={editPaymentRefValue}
                   onChange={(e) => setEditPaymentRefValue(e.target.value.toUpperCase())}
-                  placeholder="Ej: OHANA15 o código de aliado"
+                  placeholder={OFFICIAL_PROMO_CODE}
                   className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono uppercase text-sm focus:outline-none focus:border-red-500"
                 />
               </div>
@@ -3063,7 +3067,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       `"${r.documentNumber}"`,
                       `"${r.whatsapp}"`,
                       `"${r.tShirtSize || 'M'}"`,
-                      `S/ ${Number(r.amountPaid || (r.hasPreviousDiscount || r.promoCode ? 59.5 : 70)).toFixed(2)}`,
+                      `S/ ${Number(r.amountPaid || (r.hasPreviousDiscount || isValidPromoCode(r.promoCode) ? 59.5 : 70)).toFixed(2)}`,
                       `"${(r.promoCode || '').trim().toUpperCase() || '-'}"`,
                       `"${r.paymentStatus || 'No Verificado'}"`,
                       r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE',

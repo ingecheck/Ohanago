@@ -21,6 +21,8 @@ import {
   fetchRegistrationsFirestore,
   mergeRegistrationsLists,
   reserveNextSantaRunNumber,
+  OFFICIAL_PROMO_CODE,
+  isValidPromoCode,
 } from '../utils/checkinManager';
 import {
   syncRunnerMediaViaAppsScript,
@@ -75,7 +77,8 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
 
   const categoryPrice = selectedCategory === 'Kids 2K' ? 25.0 : 35.0;
   const normalizedPromoCode = promoCode.trim().toUpperCase();
-  const hasPromoCode = normalizedPromoCode.length >= 2;
+  const hasPromoCode = isValidPromoCode(normalizedPromoCode);
+  const hasInvalidPromoCode = normalizedPromoCode.length > 0 && !hasPromoCode;
 
   useEffect(() => {
     if (errorMessage) {
@@ -189,8 +192,8 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
         emergencyContactPhone: '',
         willWearCostume: false,
         paymentMethod: 'Yape',
-        promoCode: normalizedPromoCode || undefined,
-        paymentReference: normalizedPromoCode || 'Yape Directo',
+        promoCode: hasPromoCode ? OFFICIAL_PROMO_CODE : undefined,
+        paymentReference: hasPromoCode ? OFFICIAL_PROMO_CODE : 'Yape Directo',
         amountPaid: categoryPrice,
         hasPreviousDiscount: hasPromoCode,
         paymentStatus: 'No Verificado',
@@ -636,24 +639,39 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5 flex items-center justify-between">
                   <span>Código Promocional</span>
-                  <span className="text-[10px] font-mono text-amber-400">
-                    {hasPromoCode ? '✓ Registrado' : 'Opcional'}
+                  <span
+                    className={`text-[10px] font-mono ${
+                      hasPromoCode
+                        ? 'text-emerald-400 font-bold'
+                        : hasInvalidPromoCode
+                          ? 'text-red-400 font-bold'
+                          : 'text-amber-400'
+                    }`}
+                  >
+                    {hasPromoCode ? '✓ Válido' : hasInvalidPromoCode ? 'Código no válido' : 'Opcional'}
                   </span>
                 </label>
                 <input
                   type="text"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                  placeholder="Ej: SACHA2026 o código de aliado"
+                  placeholder="Ingresa tu código promocional"
                   className={`w-full bg-black border rounded-xl px-4 py-3 text-sm font-mono uppercase text-white placeholder-neutral-600 focus:outline-none transition ${
                     hasPromoCode
-                      ? 'border-amber-400 focus:border-amber-300'
-                      : 'border-neutral-800 focus:border-emerald-500'
+                      ? 'border-emerald-400 focus:border-emerald-300'
+                      : hasInvalidPromoCode
+                        ? 'border-red-500/80 focus:border-red-400'
+                        : 'border-neutral-800 focus:border-emerald-500'
                   }`}
                 />
                 {hasPromoCode && (
-                  <span className="text-[11px] text-amber-300 font-mono mt-1 block">
-                    ✓ Código promocional registrado: <strong>{normalizedPromoCode}</strong>
+                  <span className="text-[11px] text-emerald-300 font-mono mt-1 block">
+                    ✓ Código promocional válido: <strong>{OFFICIAL_PROMO_CODE}</strong>
+                  </span>
+                )}
+                {hasInvalidPromoCode && (
+                  <span className="text-[11px] text-red-400 font-mono mt-1 block">
+                    Código promocional no válido. Verifica tu código.
                   </span>
                 )}
               </div>

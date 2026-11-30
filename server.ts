@@ -520,12 +520,20 @@ app.post('/api/registrations', (req, res) => {
     emergencyContactName: (newRunner.emergencyContactName || '').trim(),
     emergencyContactPhone: (newRunner.emergencyContactPhone || '').trim(),
     paymentMethod: 'Yape',
-    promoCode: (newRunner.promoCode || '').trim().toUpperCase() || undefined,
+    promoCode: (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K' ? 'GO6K' : undefined,
     paymentReference: (newRunner.paymentReference || '').trim(),
     amountPaid:
       newRunner.amountPaid ||
-      (isRioja ? (newRunner.raceCategory === 'Kids 2K' ? 25.0 : 35.0) : newRunner.hasPreviousDiscount ? 59.5 : 70.0),
-    hasPreviousDiscount: Boolean(newRunner.hasPreviousDiscount),
+      (isRioja
+        ? newRunner.raceCategory === 'Kids 2K'
+          ? 25.0
+          : 35.0
+        : newRunner.hasPreviousDiscount || (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
+          ? 59.5
+          : 70.0),
+    hasPreviousDiscount: Boolean(
+      newRunner.hasPreviousDiscount || (!isRioja && (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K')
+    ),
     paymentStatus: 'No Verificado',
     ...(newRunner.turkeyRaffleTicket
       ? { turkeyRaffleTicket: newRunner.turkeyRaffleTicket }
@@ -746,7 +754,9 @@ app.post('/api/runner/update', (req, res) => {
       ...(tShirtSize !== undefined ? { tShirtSize } : {}),
       ...(raceCategory !== undefined ? { raceCategory } : {}),
       ...(amountPaid !== undefined ? { amountPaid: Number(amountPaid) } : {}),
-      ...(promoCode !== undefined ? { promoCode: String(promoCode).trim().toUpperCase() || undefined } : {}),
+      ...(promoCode !== undefined
+        ? { promoCode: String(promoCode).trim().toUpperCase() === 'GO6K' ? 'GO6K' : undefined }
+        : {}),
       ...(hasPreviousDiscount !== undefined ? { hasPreviousDiscount: Boolean(hasPreviousDiscount) } : {}),
       ...(paymentReference !== undefined ? { paymentReference: String(paymentReference).trim() } : {}),
       ...(paymentStatus !== undefined ? { paymentStatus } : {}),
