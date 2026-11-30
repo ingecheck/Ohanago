@@ -51,7 +51,7 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
   const [age, setAge] = useState<number | ''>('');
   const [gender, setGender] = useState<Gender>('Mixto');
   const [email, setEmail] = useState('');
-  const [paymentReference, setPaymentReference] = useState('');
+  const [promoCode, setPromoCode] = useState('');
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   // Voucher upload state
@@ -74,6 +74,8 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
   const [copiedYape, setCopiedYape] = useState(false);
 
   const categoryPrice = selectedCategory === 'Kids 2K' ? 25.0 : 35.0;
+  const normalizedPromoCode = promoCode.trim().toUpperCase();
+  const hasPromoCode = normalizedPromoCode.length >= 2;
 
   useEffect(() => {
     if (errorMessage) {
@@ -187,9 +189,10 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
         emergencyContactPhone: '',
         willWearCostume: false,
         paymentMethod: 'Yape',
-        paymentReference: paymentReference.trim() || `YAPE-RIOJA-${Date.now().toString().slice(-4)}`,
+        promoCode: normalizedPromoCode || undefined,
+        paymentReference: normalizedPromoCode || 'Yape Directo',
         amountPaid: categoryPrice,
-        hasPreviousDiscount: false,
+        hasPreviousDiscount: hasPromoCode,
         paymentStatus: 'No Verificado',
         disclaimerAccepted: true,
         modality: 'Presencial',
@@ -280,7 +283,7 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
       setWhatsapp('');
       setAge('');
       setEmail('');
-      setPaymentReference('');
+      setPromoCode('');
       setVoucherPreview(null);
       setVoucherFileName('');
       setVoucherFileSize('');
@@ -631,16 +634,28 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  N° Operación / Referencia Yape (Opcional)
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5 flex items-center justify-between">
+                  <span>Código Promocional</span>
+                  <span className="text-[10px] font-mono text-amber-400">
+                    {hasPromoCode ? '✓ Registrado' : 'Opcional'}
+                  </span>
                 </label>
                 <input
                   type="text"
-                  value={paymentReference}
-                  onChange={(e) => setPaymentReference(e.target.value)}
-                  placeholder="Ej: 482910 o nombre del titular"
-                  className="w-full bg-black border border-neutral-800 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-neutral-600 focus:outline-none focus:border-emerald-500 transition"
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  placeholder="Ej: SACHA2026 o código de aliado"
+                  className={`w-full bg-black border rounded-xl px-4 py-3 text-sm font-mono uppercase text-white placeholder-neutral-600 focus:outline-none transition ${
+                    hasPromoCode
+                      ? 'border-amber-400 focus:border-amber-300'
+                      : 'border-neutral-800 focus:border-emerald-500'
+                  }`}
                 />
+                {hasPromoCode && (
+                  <span className="text-[11px] text-amber-300 font-mono mt-1 block">
+                    ✓ Código promocional registrado: <strong>{normalizedPromoCode}</strong>
+                  </span>
+                )}
               </div>
 
               <div>

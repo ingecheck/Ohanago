@@ -520,6 +520,7 @@ app.post('/api/registrations', (req, res) => {
     emergencyContactName: (newRunner.emergencyContactName || '').trim(),
     emergencyContactPhone: (newRunner.emergencyContactPhone || '').trim(),
     paymentMethod: 'Yape',
+    promoCode: (newRunner.promoCode || '').trim().toUpperCase() || undefined,
     paymentReference: (newRunner.paymentReference || '').trim(),
     amountPaid:
       newRunner.amountPaid ||
@@ -717,6 +718,8 @@ app.post('/api/runner/update', (req, res) => {
     tShirtSize,
     raceCategory,
     amountPaid,
+    promoCode,
+    hasPreviousDiscount,
     paymentReference,
     paymentStatus,
     confirmedAtStart,
@@ -743,6 +746,8 @@ app.post('/api/runner/update', (req, res) => {
       ...(tShirtSize !== undefined ? { tShirtSize } : {}),
       ...(raceCategory !== undefined ? { raceCategory } : {}),
       ...(amountPaid !== undefined ? { amountPaid: Number(amountPaid) } : {}),
+      ...(promoCode !== undefined ? { promoCode: String(promoCode).trim().toUpperCase() || undefined } : {}),
+      ...(hasPreviousDiscount !== undefined ? { hasPreviousDiscount: Boolean(hasPreviousDiscount) } : {}),
       ...(paymentReference !== undefined ? { paymentReference: String(paymentReference).trim() } : {}),
       ...(paymentStatus !== undefined ? { paymentStatus } : {}),
       ...(confirmedAtStart !== undefined ? { confirmedAtStart } : {}),

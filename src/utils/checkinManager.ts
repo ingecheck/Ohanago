@@ -200,8 +200,11 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
       ? { emergencyContactPhone: emergencyPhone }
       : {}),
 
-    // 3. Datos de Pago y Sorteo (solo texto)
+    // 3. Datos de Pago, Código Promocional y Sorteo (solo texto)
     paymentMethod: runner.paymentMethod || 'Yape',
+    ...(sanitizeTextOnlyField(runner.promoCode)
+      ? { promoCode: sanitizeTextOnlyField(runner.promoCode).toUpperCase() }
+      : {}),
     paymentReference: sanitizeTextOnlyField(runner.paymentReference),
     amountPaid:
       typeof runner.amountPaid === 'number'
@@ -210,8 +213,12 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
           ? cleanCategory === 'Kids 2K'
             ? 25
             : 35
-          : 70,
-    hasPreviousDiscount: Boolean(runner.hasPreviousDiscount),
+          : runner.hasPreviousDiscount || Boolean(sanitizeTextOnlyField(runner.promoCode))
+            ? 59.5
+            : 70,
+    hasPreviousDiscount: Boolean(
+      runner.hasPreviousDiscount || (!isRioja && Boolean(sanitizeTextOnlyField(runner.promoCode)))
+    ),
     paymentStatus: runner.paymentStatus || 'No Verificado',
     ...(sanitizeTextOnlyField(runner.turkeyRaffleTicket)
       ? { turkeyRaffleTicket: sanitizeTextOnlyField(runner.turkeyRaffleTicket) }
