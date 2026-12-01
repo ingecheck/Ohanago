@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RunnerRegistration } from '../types/race';
 import { AnalyticsSummary } from '../utils/analytics';
-import { isRiojaRunner, isTarapotoRunner } from '../utils/checkinManager';
+import { isRiojaRunner, isTarapotoRunner, isManualOrganizerRunner } from '../utils/checkinManager';
 import {
   Users,
   Search,
@@ -36,7 +36,7 @@ interface AdminAnalyticsTabProps {
   initialEdition?: 'santa-run-2026' | 'santa-run-rioja-2026';
 }
 
-const SHIRT_SIZES = ['Niños', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+const SHIRT_SIZES = ['Niños', 'XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
 
 export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
   registrations,
@@ -83,8 +83,9 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
   const pendingPaymentCount = pendingPaymentRunners.length;
   const verificationRate = totalRunners > 0 ? Math.round((verifiedCount / totalRunners) * 100) : 0;
 
-  // Accurate per-sede revenue breakdown
+  // Accurate per-sede revenue breakdown (manual organizer entries are NEVER counted in revenue)
   const getRunnerPrice = (r: RunnerRegistration) => {
+    if (isManualOrganizerRunner(r)) return 0;
     if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
     if (isRiojaRunner(r)) {
       return r.raceCategory === 'Kids 2K' ? 25.0 : 35.0;
@@ -92,10 +93,13 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
     return r.hasPreviousDiscount ? 59.5 : 70.0;
   };
 
+  const manualEntriesCount = santaRunners.filter((r) => isManualOrganizerRunner(r)).length;
   const revenueVerified = verifiedRunners.reduce((sum, r) => sum + getRunnerPrice(r), 0);
   const revenuePending = pendingPaymentRunners.reduce((sum, r) => sum + getRunnerPrice(r), 0);
   const revenueTotal = revenueVerified + revenuePending;
-  const discountRunnersCount = santaRunners.filter((r) => r.hasPreviousDiscount && !isRiojaRunner(r)).length;
+  const discountRunnersCount = santaRunners.filter(
+    (r) => !isManualOrganizerRunner(r) && r.hasPreviousDiscount && !isRiojaRunner(r)
+  ).length;
 
   // Kit & Google Drive media completion metrics
   const kitsDeliveredCount = santaRunners.filter((r) => r.confirmedAtStart).length;
@@ -418,16 +422,26 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
               {formatMoney(revenueVerified)}
             </span>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-neutral-800 flex items-center justify-between text-[11px] gap-2">
+          <div className="mt-3 pt-2.5 border-t border-neutral-800 flex flex-wrap items-center justify-between text-[11px] gap-2">
             <span className="text-amber-300 font-mono tabular-nums">
               Por validar: {formatMoney(revenuePending)}
             </span>
-            {discountRunnersCount > 0 && (
-              <span className="text-neutral-400 font-mono flex items-center gap-0.5 shrink-0">
-                <Percent className="w-3 h-3 text-amber-400" />
-                {discountRunnersCount} desc.
-              </span>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {manualEntriesCount > 0 && (
+                <span
+                  className="text-cyan-300 font-mono"
+                  title="Registros manuales del organizador excluidos de la recaudación"
+                >
+                  {manualEntriesCount} manual s/c
+                </span>
+              )}
+              {discountRunnersCount > 0 && (
+                <span className="text-neutral-400 font-mono flex items-center gap-0.5">
+                  <Percent className="w-3 h-3 text-amber-400" />
+                  {discountRunnersCount} desc.
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

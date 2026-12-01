@@ -32,6 +32,7 @@ import {
   processStartCheckinSafe,
   isRiojaRunner,
   isTarapotoRunner,
+  isManualOrganizerRunner,
 } from '../utils/checkinManager';
 import { DigitalBib } from './DigitalBib';
 import {
@@ -598,7 +599,9 @@ export const CompetitorPortalModal: React.FC<CompetitorPortalModalProps> = ({
                     Categoría Oficial Rioja
                   </span>
                   <span className="text-white font-black text-base block mt-0.5">
-                    {competitor.raceCategory || 'Libre 5K'} · S/ {Number(competitor.amountPaid || 35).toFixed(2)}
+                    {competitor.raceCategory || 'Libre 5K'}
+                    {!isManualOrganizerRunner(competitor) &&
+                      ` · S/ ${Number(competitor.amountPaid || 35).toFixed(2)}`}
                   </span>
                   <span className="text-[10px] text-neutral-400">OHANA GO × Sacha Runners</span>
                 </div>

@@ -38,7 +38,7 @@ export const EventKitSection: React.FC<EventKitSectionProps> = ({ onGoToRegister
       borderColor: 'border-red-500/40',
       iconColor: 'text-red-400',
       description: 'Polo técnico transpirable de alta calidad en color blanco con palmeras tropicales y branding oficial Santa Run Tarapoto 2026.',
-      feature: 'Tallas Niños, S, M, L, XL y XXL a tu elección',
+      feature: 'Tallas Niños, XS, S, M, L, XL y XXL a tu elección',
     },
     {
       icon: Sparkles,

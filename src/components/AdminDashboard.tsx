@@ -16,6 +16,7 @@ import {
   isCloudSantaRunner,
   OFFICIAL_PROMO_CODE,
   isValidPromoCode,
+  isManualOrganizerRunner,
 } from '../utils/checkinManager';
 import { resetAnalyticsSafe } from '../utils/analytics';
 import { doc, setDoc, getDoc, deleteField } from 'firebase/firestore';
@@ -215,6 +216,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setIsSavingEdit(true);
 
     const editingIsRioja = isRiojaRunner(editingRunner);
+    const editingIsManual = isManualOrganizerRunner(editingRunner);
     const newFirstName = editFirstNameValue.trim() || editingRunner.firstName;
     const newLastName = editLastNameValue.trim() || editingRunner.lastName;
     const newDni = editDniValue.trim();
@@ -223,19 +225,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const newTShirtSize = editingIsRioja ? undefined : (editTShirtSizeValue || 'M');
     const newRaceCategory = editingIsRioja ? editRaceCategoryValue : editingRunner.raceCategory;
     const rawPromoCode = editPaymentRefValue.trim().toUpperCase();
-    const validNewPromo = isValidPromoCode(rawPromoCode);
+    const validNewPromo = !editingIsManual && isValidPromoCode(rawPromoCode);
     const newPromoCode = validNewPromo ? OFFICIAL_PROMO_CODE : '';
     const hadValidPromoCode = isValidPromoCode(editingRunner.promoCode);
-    const newHasDiscount = editingIsRioja
-      ? validNewPromo
-      : validNewPromo || (Boolean(editingRunner.hasPreviousDiscount) && !hadValidPromoCode);
-    const newAmountPaid = editingIsRioja
-      ? editRaceCategoryValue === 'Kids 2K'
-        ? 25.0
-        : 35.0
-      : newHasDiscount
-        ? 59.5
-        : 70.0;
+    const newHasDiscount = editingIsManual
+      ? false
+      : editingIsRioja
+        ? validNewPromo
+        : validNewPromo || (Boolean(editingRunner.hasPreviousDiscount) && !hadValidPromoCode);
+    const newAmountPaid = editingIsManual
+      ? 0
+      : editingIsRioja
+        ? editRaceCategoryValue === 'Kids 2K'
+          ? 25.0
+          : 35.0
+        : newHasDiscount
+          ? 59.5
+          : 70.0;
 
     const updatedRunner: RunnerRegistration = {
       ...editingRunner,
@@ -246,10 +252,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       age: newAge,
       tShirtSize: newTShirtSize,
       raceCategory: newRaceCategory,
+      ...(editingIsManual ? { isManualEntry: true } : {}),
       promoCode: newPromoCode || undefined,
       hasPreviousDiscount: newHasDiscount,
       amountPaid: newAmountPaid,
-      paymentReference: newPromoCode || 'Yape Directo',
+      paymentReference: editingIsManual ? 'Registro Manual Organizador' : newPromoCode || 'Yape Directo',
       paymentStatus: editPaymentStatusValue,
     };
 
@@ -417,8 +424,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ];
       const rows = list.map((r, i) => {
         const cat = r.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K';
-        const price =
-          typeof r.amountPaid === 'number' && r.amountPaid > 0
+        const isManual = isManualOrganizerRunner(r);
+        const price = isManual
+          ? 0
+          : typeof r.amountPaid === 'number' && r.amountPaid > 0
             ? r.amountPaid
             : cat === 'Kids 2K'
               ? 25
@@ -431,7 +440,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           `"${r.documentNumber}"`,
           `"${r.whatsapp}"`,
           `"${cat}"`,
-          `S/ ${price.toFixed(2)}`,
+          isManual ? '"Sin costo (Manual)"' : `S/ ${price.toFixed(2)}`,
           `"${(r.promoCode || '').trim().toUpperCase() || '-'}"`,
           `"${r.paymentStatus || 'No Verificado'}"`,
           r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE',
@@ -464,10 +473,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     ];
 
     const rows = list.map((r, i) => {
-      const promo = (r.promoCode || '').trim().toUpperCase();
-      const hasDiscount = Boolean(r.hasPreviousDiscount || promo);
-      const price =
-        typeof r.amountPaid === 'number' && r.amountPaid > 0
+      const isManual = isManualOrganizerRunner(r);
+      const promo = isManual ? '' : (r.promoCode || '').trim().toUpperCase();
+      const hasDiscount = !isManual && Boolean(r.hasPreviousDiscount || promo);
+      const price = isManual
+        ? 0
+        : typeof r.amountPaid === 'number' && r.amountPaid > 0
           ? r.amountPaid
           : hasDiscount
             ? 59.5
@@ -480,8 +491,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         `"${r.documentNumber}"`,
         `"${r.whatsapp}"`,
         `"${r.tShirtSize || 'M'}"`,
-        `S/ ${price.toFixed(2)}`,
-        promo ? `"SÍ (Promo: ${promo})"` : r.hasPreviousDiscount ? '"SÍ (Corredor Ohana)"' : 'NO',
+        isManual ? '"Sin costo (Manual)"' : `S/ ${price.toFixed(2)}`,
+        isManual
+          ? '"Registro Manual Organizador"'
+          : promo
+            ? `"SÍ (Promo: ${promo})"`
+            : r.hasPreviousDiscount
+              ? '"SÍ (Corredor Ohana)"'
+              : 'NO',
         `"${promo || '-'}"`,
         `"${r.paymentStatus || 'No Verificado'}"`,
         r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE',
@@ -2127,15 +2144,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   sortedRegistrations.map((runner, index) => {
                     const runnerIsRioja = isRiojaRunner(runner);
                     const runnerIsTarapoto = isTarapotoRunner(runner);
+                    const runnerIsManual = isManualOrganizerRunner(runner);
                     const isRunVirtual = runner.modality === 'Virtual';
                     const riojaPrice = runner.raceCategory === 'Kids 2K' ? 25.0 : 35.0;
-                    const displayAmount = runner.amountPaid
-                      ? Number(runner.amountPaid).toFixed(2)
-                      : runnerIsRioja
-                        ? riojaPrice.toFixed(2)
-                        : runnerIsTarapoto
-                          ? (runner.hasPreviousDiscount ? '59.50' : '70.00')
-                          : '50.00';
+                    const displayAmount = runnerIsManual
+                      ? null
+                      : runner.amountPaid
+                        ? Number(runner.amountPaid).toFixed(2)
+                        : runnerIsRioja
+                          ? riojaPrice.toFixed(2)
+                          : runnerIsTarapoto
+                            ? (runner.hasPreviousDiscount ? '59.50' : '70.00')
+                            : '50.00';
 
                     return (
                       <tr key={runner.id} className="hover:bg-neutral-800/50 transition">
@@ -2260,10 +2280,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {/* Inversión & Código Promocional / Ticket / Alianza & Voucher */}
                         <td className="py-3.5 px-3">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-bold text-white text-xs">
-                              S/ {displayAmount}
-                            </span>
-                            {runner.promoCode && (
+                            {runnerIsManual ? (
+                              <span
+                                className="text-[10px] bg-cyan-950/90 text-cyan-200 px-2 py-0.5 rounded border border-cyan-500/50 font-mono font-bold uppercase"
+                                title="Registrado manualmente por organizador — no contabilizado en recaudación"
+                              >
+                                Manual · Sin costo
+                              </span>
+                            ) : (
+                              <span className="font-bold text-white text-xs">
+                                S/ {displayAmount}
+                              </span>
+                            )}
+                            {!runnerIsManual && runner.promoCode && (
                               <span
                                 className="text-[9px] bg-violet-950/90 text-violet-200 px-1.5 py-0.5 rounded border border-violet-500/50 font-mono font-bold uppercase"
                                 title={`Código promocional ingresado: ${runner.promoCode}`}
@@ -2271,7 +2300,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 PROMO: {runner.promoCode}
                               </span>
                             )}
-                            {!runnerIsRioja && (runner.hasPreviousDiscount || isValidPromoCode(runner.promoCode)) && (
+                            {!runnerIsManual && !runnerIsRioja && (runner.hasPreviousDiscount || isValidPromoCode(runner.promoCode)) && (
                               <span className="text-[9px] bg-red-950 text-red-300 px-1.5 py-0.5 rounded border border-red-500/40 font-bold">
                                 {isValidPromoCode(runner.promoCode) ? '15% PROMO' : '15% OHANA'}
                               </span>
@@ -2817,6 +2846,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-red-500"
                     >
                       <option value="Niños">Niños (Talla Infantil)</option>
+                      <option value="XS">XS (Extra Small)</option>
                       <option value="S">S</option>
                       <option value="M">M</option>
                       <option value="L">L</option>
@@ -2900,7 +2930,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {viewingVoucherRunner.firstName} {viewingVoucherRunner.lastName}
                 </h4>
                 <p className="text-xs text-neutral-400">
-                  DNI: <strong className="text-white font-mono">{viewingVoucherRunner.documentNumber}</strong> • ID: <strong className="text-red-400 font-mono">{viewingVoucherRunner.id}</strong> • Monto: <strong className="text-amber-400 font-mono">S/ {Number(viewingVoucherRunner.amountPaid || 70).toFixed(2)}</strong>
+                  DNI: <strong className="text-white font-mono">{viewingVoucherRunner.documentNumber}</strong> • ID: <strong className="text-red-400 font-mono">{viewingVoucherRunner.id}</strong> • Monto: <strong className="text-amber-400 font-mono">{isManualOrganizerRunner(viewingVoucherRunner) ? 'Sin costo (Manual)' : `S/ ${Number(viewingVoucherRunner.amountPaid || 70).toFixed(2)}`}</strong>
                 </p>
                 {viewingVoucherRunner.promoCode && (
                   <p className="text-[11px] text-violet-300 font-mono mt-0.5">
@@ -3091,7 +3121,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       `"${r.documentNumber}"`,
                       `"${r.whatsapp}"`,
                       `"${r.tShirtSize || 'M'}"`,
-                      `S/ ${Number(r.amountPaid || (r.hasPreviousDiscount || isValidPromoCode(r.promoCode) ? 59.5 : 70)).toFixed(2)}`,
+                      isManualOrganizerRunner(r)
+                        ? '"Sin costo (Manual)"'
+                        : `S/ ${Number(r.amountPaid || (r.hasPreviousDiscount || isValidPromoCode(r.promoCode) ? 59.5 : 70)).toFixed(2)}`,
                       `"${(r.promoCode || '').trim().toUpperCase() || '-'}"`,
                       `"${r.paymentStatus || 'No Verificado'}"`,
                       r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE',
@@ -3143,7 +3175,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     const headers = ['N°', 'ID Rioja', 'Categoría', 'Nombres', 'Apellidos', 'DNI', 'WhatsApp', 'Edad', 'Monto', 'Código Promocional', 'Pago', 'Kit', 'Fecha'];
                     const rows = riojaRegistrations.map((r, i) => {
                       const cat = r.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K';
-                      const price = Number(r.amountPaid || (cat === 'Kids 2K' ? 25 : 35));
+                      const isManual = isManualOrganizerRunner(r);
+                      const price = isManual ? 0 : Number(r.amountPaid || (cat === 'Kids 2K' ? 25 : 35));
                       return [
                         i + 1,
                         `"${r.id}"`,
@@ -3153,7 +3186,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         `"${r.documentNumber}"`,
                         `"${r.whatsapp}"`,
                         r.age || '',
-                        `S/ ${price.toFixed(2)}`,
+                        isManual ? '"Sin costo (Manual)"' : `S/ ${price.toFixed(2)}`,
                         `"${(r.promoCode || '').trim().toUpperCase() || '-'}"`,
                         `"${r.paymentStatus || 'No Verificado'}"`,
                         r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE',

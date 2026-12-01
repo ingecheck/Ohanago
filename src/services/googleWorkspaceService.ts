@@ -1,5 +1,5 @@
 import { RunnerRegistration } from '../types/race';
-import { isRiojaRunner, isTarapotoRunner } from '../utils/checkinManager';
+import { isRiojaRunner, isTarapotoRunner, isManualOrganizerRunner } from '../utils/checkinManager';
 import * as XLSX from 'xlsx';
 
 function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet {
@@ -29,8 +29,9 @@ function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet
       'Estado de Pago',
     ],
     ...tarapotoList.map((r) => {
-      const promo = (r.promoCode || '').trim().toUpperCase();
-      const hasDiscount = Boolean(r.hasPreviousDiscount || promo);
+      const isManual = isManualOrganizerRunner(r);
+      const promo = isManual ? '' : (r.promoCode || '').trim().toUpperCase();
+      const hasDiscount = !isManual && Boolean(r.hasPreviousDiscount || promo);
       return [
         r.id.startsWith('SR-') ? r.id : `SR-2026-${String(r.registrationNumber || 1).padStart(4, '0')}`,
         `#${String(r.registrationNumber || 1).padStart(4, '0')}`,
@@ -40,8 +41,20 @@ function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet
         r.whatsapp,
         r.email || '',
         r.tShirtSize || 'M',
-        r.amountPaid ? `S/ ${Number(r.amountPaid).toFixed(2)}` : hasDiscount ? 'S/ 59.50' : 'S/ 70.00',
-        promo ? `SÍ (Promo: ${promo})` : r.hasPreviousDiscount ? 'SÍ (15% Ohana)' : 'Tarifa Normal',
+        isManual
+          ? 'Sin costo (Manual)'
+          : r.amountPaid
+            ? `S/ ${Number(r.amountPaid).toFixed(2)}`
+            : hasDiscount
+              ? 'S/ 59.50'
+              : 'S/ 70.00',
+        isManual
+          ? 'Registro Manual Organizador'
+          : promo
+            ? `SÍ (Promo: ${promo})`
+            : r.hasPreviousDiscount
+              ? 'SÍ (15% Ohana)'
+              : 'Tarifa Normal',
         promo || '-',
         r.turkeyRaffleTicket || `PAVO-${String(r.registrationNumber || 1).padStart(4, '0')}`,
         r.driveVoucherFileId || r.driveVoucherUrl || r.voucherUrl || r.paymentProofImage ? 'SÍ (Drive)' : 'PENDIENTE',
@@ -51,7 +64,7 @@ function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet
         r.confirmedAtStart ? 'CONFIRMADO' : 'NO REGISTRADO',
         r.startCheckinTime || '-',
         r.createdAt ? new Date(r.createdAt).toLocaleString('es-PE') : '-',
-        r.paymentMethod || 'Yape',
+        isManual ? 'Registro Manual' : r.paymentMethod || 'Yape',
         r.paymentStatus || 'No Verificado',
       ];
     }),
@@ -98,7 +111,13 @@ function buildRiojaSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet {
       r.documentNumber,
       r.whatsapp,
       r.age || '',
-      r.amountPaid ? `S/ ${Number(r.amountPaid).toFixed(2)}` : r.raceCategory === 'Kids 2K' ? 'S/ 25.00' : 'S/ 35.00',
+      isManualOrganizerRunner(r)
+        ? 'Sin costo (Manual)'
+        : r.amountPaid
+          ? `S/ ${Number(r.amountPaid).toFixed(2)}`
+          : r.raceCategory === 'Kids 2K'
+            ? 'S/ 25.00'
+            : 'S/ 35.00',
       (r.promoCode || '').trim().toUpperCase() || '-',
       r.driveVoucherFileId || r.driveVoucherUrl || r.voucherUrl || r.paymentProofImage ? 'SÍ (Drive)' : 'PENDIENTE',
       r.drivePhotoFileId || r.drivePhotoUrl || r.personalPhotoUrl ? 'SÍ (Drive)' : 'PENDIENTE',

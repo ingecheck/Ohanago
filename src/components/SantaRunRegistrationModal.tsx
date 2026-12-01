@@ -278,6 +278,7 @@ export const SantaRunRegistrationModal: React.FC<SantaRunRegistrationModalProps>
                 className="w-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-red-500 transition"
               >
                 <option value="Niños">Niños (Talla Infantil)</option>
+                <option value="XS">XS (Extra Small - Unisex)</option>
                 <option value="S">S (Small - Unisex)</option>
                 <option value="M">M (Medium - Unisex)</option>
                 <option value="L">L (Large - Unisex)</option>

@@ -158,12 +158,32 @@ export function isValidPromoCode(code?: string | null): boolean {
   return String(code || '').trim().toUpperCase() === OFFICIAL_PROMO_CODE;
 }
 
+export function isManualOrganizerRunner(r?: Partial<RunnerRegistration> | null): boolean {
+  if (!r) return false;
+  return Boolean(
+    r.isManualEntry ||
+      r.paymentMethod === 'Registro Manual (Sin Costo)' ||
+      r.paymentReference === 'Registro Manual Organizador' ||
+      r.amountPaid === 0
+  );
+}
+
+export function getRunnerBillableAmount(r: Partial<RunnerRegistration>): number {
+  if (isManualOrganizerRunner(r)) return 0;
+  if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
+  if (isRiojaRunner(r)) {
+    return r.raceCategory === 'Kids 2K' ? 25 : 35;
+  }
+  return r.hasPreviousDiscount || isValidPromoCode(r.promoCode) ? 59.5 : 70;
+}
+
 /**
  * Builds a clean, ordered, text-only registration document for Cloud Firestore.
  * Photos and payment vouchers live EXCLUSIVELY in Google Drive (never in Firestore).
  */
 export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Record<string, any> {
   const isRioja = isRiojaRunner(runner);
+  const isManual = isManualOrganizerRunner(runner);
   const firstName = sanitizeTextOnlyField(runner.firstName);
   const lastName = sanitizeTextOnlyField(runner.lastName);
   const fullName = `${firstName} ${lastName}`.trim();
@@ -174,7 +194,7 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
   const cleanTShirt = sanitizeTextOnlyField(runner.tShirtSize);
   const cleanCategory = sanitizeTextOnlyField(runner.raceCategory);
   const cleanPromo = sanitizeTextOnlyField(runner.promoCode).toUpperCase();
-  const hasValidPromo = isValidPromoCode(cleanPromo);
+  const hasValidPromo = !isManual && isValidPromoCode(cleanPromo);
 
   const ordered: Record<string, any> = {
     // 1. Orden e Identificación
@@ -209,11 +229,15 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
       : {}),
 
     // 3. Datos de Pago, Código Promocional y Sorteo (solo texto)
-    paymentMethod: runner.paymentMethod || 'Yape',
+    ...(isManual ? { isManualEntry: true } : {}),
+    paymentMethod: isManual ? 'Registro Manual (Sin Costo)' : runner.paymentMethod || 'Yape',
     ...(hasValidPromo ? { promoCode: OFFICIAL_PROMO_CODE } : {}),
-    paymentReference: sanitizeTextOnlyField(runner.paymentReference),
-    amountPaid:
-      typeof runner.amountPaid === 'number'
+    paymentReference: isManual
+      ? 'Registro Manual Organizador'
+      : sanitizeTextOnlyField(runner.paymentReference),
+    amountPaid: isManual
+      ? 0
+      : typeof runner.amountPaid === 'number'
         ? runner.amountPaid
         : isRioja
           ? cleanCategory === 'Kids 2K'
@@ -222,10 +246,10 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
           : runner.hasPreviousDiscount || hasValidPromo
             ? 59.5
             : 70,
-    hasPreviousDiscount: Boolean(
-      runner.hasPreviousDiscount || (!isRioja && hasValidPromo)
-    ),
-    paymentStatus: runner.paymentStatus || 'No Verificado',
+    hasPreviousDiscount: isManual
+      ? false
+      : Boolean(runner.hasPreviousDiscount || (!isRioja && hasValidPromo)),
+    paymentStatus: runner.paymentStatus || (isManual ? 'Verificado' : 'No Verificado'),
     ...(sanitizeTextOnlyField(runner.turkeyRaffleTicket)
       ? { turkeyRaffleTicket: sanitizeTextOnlyField(runner.turkeyRaffleTicket) }
       : {}),

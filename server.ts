@@ -519,22 +519,46 @@ app.post('/api/registrations', (req, res) => {
     runningClub: newRunner.runningClub || (isRioja ? 'Sacha Runners / Ohana Go' : 'Santa Run Club'),
     emergencyContactName: (newRunner.emergencyContactName || '').trim(),
     emergencyContactPhone: (newRunner.emergencyContactPhone || '').trim(),
-    paymentMethod: 'Yape',
-    promoCode: (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K' ? 'GO6K' : undefined,
-    paymentReference: (newRunner.paymentReference || '').trim(),
+    ...(newRunner.isManualEntry ||
+    newRunner.amountPaid === 0 ||
+    newRunner.paymentReference === 'Registro Manual Organizador'
+      ? { isManualEntry: true }
+      : {}),
+    paymentMethod:
+      newRunner.isManualEntry || newRunner.amountPaid === 0
+        ? 'Registro Manual (Sin Costo)'
+        : 'Yape',
+    promoCode:
+      !(newRunner.isManualEntry || newRunner.amountPaid === 0) &&
+      (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
+        ? 'GO6K'
+        : undefined,
+    paymentReference:
+      newRunner.isManualEntry || newRunner.amountPaid === 0
+        ? 'Registro Manual Organizador'
+        : (newRunner.paymentReference || '').trim(),
     amountPaid:
-      newRunner.amountPaid ||
-      (isRioja
-        ? newRunner.raceCategory === 'Kids 2K'
-          ? 25.0
-          : 35.0
-        : newRunner.hasPreviousDiscount || (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
-          ? 59.5
-          : 70.0),
-    hasPreviousDiscount: Boolean(
-      newRunner.hasPreviousDiscount || (!isRioja && (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K')
-    ),
-    paymentStatus: 'No Verificado',
+      newRunner.isManualEntry || newRunner.amountPaid === 0
+        ? 0
+        : typeof newRunner.amountPaid === 'number' && newRunner.amountPaid > 0
+          ? newRunner.amountPaid
+          : isRioja
+            ? newRunner.raceCategory === 'Kids 2K'
+              ? 25.0
+              : 35.0
+            : newRunner.hasPreviousDiscount || (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
+              ? 59.5
+              : 70.0,
+    hasPreviousDiscount:
+      newRunner.isManualEntry || newRunner.amountPaid === 0
+        ? false
+        : Boolean(
+            newRunner.hasPreviousDiscount || (!isRioja && (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K')
+          ),
+    paymentStatus:
+      newRunner.isManualEntry || newRunner.amountPaid === 0
+        ? newRunner.paymentStatus || 'Verificado'
+        : 'No Verificado',
     ...(newRunner.turkeyRaffleTicket
       ? { turkeyRaffleTicket: newRunner.turkeyRaffleTicket }
       : isSantaTarapoto
@@ -838,7 +862,17 @@ function generateStaticExport(list: any[]) {
       `"${r.whatsapp || ''}"`,
       `"${r.email || ''}"`,
       `"${isRiojaRow ? (r.raceCategory || 'Libre 5K') : (r.tShirtSize || '')}"`,
-      `"${r.amountPaid ? `S/ ${r.amountPaid}` : isRiojaRow ? 'S/ 35' : isTarapotoRow ? 'S/ 70' : 'S/ 50'}"`,
+      `"${
+        r.isManualEntry || r.amountPaid === 0 || r.paymentReference === 'Registro Manual Organizador'
+          ? 'Sin costo (Manual)'
+          : r.amountPaid
+            ? `S/ ${r.amountPaid}`
+            : isRiojaRow
+              ? 'S/ 35'
+              : isTarapotoRow
+                ? 'S/ 70'
+                : 'S/ 50'
+      }"`,
       `"${r.hasPreviousDiscount ? 'SI (15%)' : 'Tarifa Normal'}"`,
       `"${r.turkeyRaffleTicket || ''}"`,
       `"${r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE'}"`,

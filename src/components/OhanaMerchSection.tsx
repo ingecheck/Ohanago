@@ -22,7 +22,7 @@ export const OhanaMerchSection: React.FC = () => {
       description:
         'Nueva indumentaria oficial de temporada en tejido dry-fit microperforado blanco de alta transpirabilidad. Emblema SANTA RUN · OHANA GO en el pecho, siluetas de palmeras amazónicas y trazos dinámicos en rojo navideño.',
       tag: 'Principal · 2026',
-      sizes: 'Niños · S · M · L · XL · XXL',
+      sizes: 'Niños · XS · S · M · L · XL · XXL',
       image: '/assets/aistudio/polo_santa_run_oficial.jpeg',
       imageStyle: 'contain',
       isPrimary: true,
@@ -33,7 +33,7 @@ export const OhanaMerchSection: React.FC = () => {
       description:
         'Tejido dry-fit microperforado ultra transpirable para clima cálido. Diseño oficial en negro carbón con gráfica tropical de palmeras, trazos dinámicos en verde neón y lema oficial "Muévete. Conecta. Vive."',
       tag: 'Edición Halloween',
-      sizes: 'Niños · S · M · L · XL · XXL',
+      sizes: 'Niños · XS · S · M · L · XL · XXL',
       image: '/assets/aistudio/image_3ab86647.png',
       imageStyle: 'halloween-crop',
       isPrimary: false,

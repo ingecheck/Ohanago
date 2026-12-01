@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   UserPlus,
@@ -7,18 +7,16 @@ import {
   AlertCircle,
   Loader2,
   MapPin,
-  Upload,
   Camera,
   Copy,
   Check,
-  Percent,
   PackageCheck,
+  Gift,
 } from 'lucide-react';
 import {
   RunnerRegistration,
   DocumentType,
   Gender,
-  PaymentStatus,
 } from '../types/race';
 import { getStoredRegistrations, saveRegistrations } from '../data/initialRegistrations';
 import {
@@ -28,8 +26,6 @@ import {
   saveRegistrationFirestore,
   isRiojaRunner,
   isTarapotoRunner,
-  OFFICIAL_PROMO_CODE,
-  isValidPromoCode,
 } from '../utils/checkinManager';
 import {
   syncRunnerMediaViaAppsScript,
@@ -66,17 +62,11 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
   const [email, setEmail] = useState('');
   const [tShirtSize, setTShirtSize] = useState<string>('M');
 
-  // Pago, promoción y responsabilidad del organizador
-  const [promoCode, setPromoCode] = useState('');
-  const [manualDiscountToggle, setManualDiscountToggle] = useState(false);
-  const [halloweenDniDetected, setHalloweenDniDetected] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('Verificado');
+  // Control operativo (sin cobro ni contabilización en caja)
   const [kitAlreadyDelivered, setKitAlreadyDelivered] = useState(false);
   const [organizerResponsibilityAccepted, setOrganizerResponsibilityAccepted] = useState(true);
 
-  // Archivos opcionales (solo van a Google Drive, jamás a Firestore)
-  const [voucherPreview, setVoucherPreview] = useState<string | null>(null);
-  const [voucherFileName, setVoucherFileName] = useState('');
+  // Foto personal opcional para el marco (solo va a Google Drive, jamás a Firestore)
   const [personalPhotoPreview, setPersonalPhotoPreview] = useState<string | null>(null);
   const [personalPhotoFileName, setPersonalPhotoFileName] = useState('');
 
@@ -88,26 +78,6 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   const isRioja = edition === 'santa-run-rioja-2026';
-  const normalizedPromo = promoCode.trim().toUpperCase();
-  const hasValidPromo = isValidPromoCode(normalizedPromo);
-  const hasInvalidPromo = normalizedPromo.length > 0 && !hasValidPromo;
-
-  // Detect previous Halloween participation by DNI automatically
-  useEffect(() => {
-    const cleanDni = documentNumber.trim().replace(/\D/g, '');
-    if (cleanDni.length >= 8) {
-      const all = mergeRegistrationsLists(getStoredRegistrations(), existingRegistrations);
-      const foundPrev = all.some(
-        (r) =>
-          !isRiojaRunner(r) &&
-          !isTarapotoRunner(r) &&
-          String(r.documentNumber || '').replace(/\D/g, '') === cleanDni
-      );
-      setHalloweenDniDetected(foundPrev);
-    } else {
-      setHalloweenDniDetected(false);
-    }
-  }, [documentNumber, existingRegistrations]);
 
   // Duplicate DNI check in same venue (informational warning)
   const duplicateInSameVenue = (() => {
@@ -121,30 +91,13 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
     );
   })();
 
-  const hasTarapotoDiscount = !isRioja && (hasValidPromo || halloweenDniDetected || manualDiscountToggle);
-  const calculatedAmount = isRioja
-    ? raceCategory === 'Kids 2K'
-      ? 25.0
-      : 35.0
-    : hasTarapotoDiscount
-      ? 59.5
-      : 70.0;
-
-  const handleFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    kind: 'voucher' | 'photo'
-  ) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const dataUrl = await readImageFileHighQuality(file);
-      if (kind === 'voucher') {
-        setVoucherPreview(dataUrl);
-        setVoucherFileName(file.name);
-      } else {
-        setPersonalPhotoPreview(dataUrl);
-        setPersonalPhotoFileName(file.name);
-      }
+      setPersonalPhotoPreview(dataUrl);
+      setPersonalPhotoFileName(file.name);
     } catch {
       setErrorMessage('No se pudo leer la imagen seleccionada. Intenta con otro archivo.');
     }
@@ -158,13 +111,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
     setWhatsapp('');
     setAge(isRioja && raceCategory === 'Kids 2K' ? '10' : '25');
     setEmail('');
-    setPromoCode('');
-    setManualDiscountToggle(false);
-    setHalloweenDniDetected(false);
-    setPaymentStatus('Verificado');
     setKitAlreadyDelivered(false);
-    setVoucherPreview(null);
-    setVoucherFileName('');
     setPersonalPhotoPreview(null);
     setPersonalPhotoFileName('');
     setErrorMessage(null);
@@ -221,6 +168,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
         ? `SRR-2026-${String(nextNum).padStart(4, '0')}`
         : `SR-2026-${String(nextNum).padStart(4, '0')}`;
 
+      // Registro manual sin costo / sin contabilización en caja, con TODOS los beneficios del evento
       const newRunner: RunnerRegistration = {
         id: uniqueId,
         edition,
@@ -244,14 +192,12 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
         emergencyContactName: '',
         emergencyContactPhone: '',
         willWearCostume: false,
-        paymentMethod: 'Yape',
-        promoCode: hasValidPromo ? OFFICIAL_PROMO_CODE : undefined,
-        paymentReference: hasValidPromo
-          ? OFFICIAL_PROMO_CODE
-          : 'Registro Manual Organizador',
-        amountPaid: calculatedAmount,
-        hasPreviousDiscount: isRioja ? hasValidPromo : hasTarapotoDiscount,
-        paymentStatus,
+        isManualEntry: true,
+        paymentMethod: 'Registro Manual (Sin Costo)',
+        paymentReference: 'Registro Manual Organizador',
+        amountPaid: 0,
+        hasPreviousDiscount: false,
+        paymentStatus: 'Verificado',
         ...(isRioja ? {} : { turkeyRaffleTicket: `PAVO-${String(nextNum).padStart(4, '0')}` }),
         disclaimerAccepted: true,
         modality: 'Presencial',
@@ -261,16 +207,14 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
         medalDelivered: false,
       };
 
-      // 1. Subida opcional de fotos/vouchers EXCLUSIVAMENTE a Google Drive (0 imágenes en Firestore)
-      if (voucherPreview || personalPhotoPreview) {
-        setSubmitStage('Subiendo archivos a Google Drive...');
+      // 1. Subida opcional de foto personal EXCLUSIVAMENTE a Google Drive (0 imágenes en Firestore)
+      if (personalPhotoPreview) {
+        setSubmitStage('Subiendo foto personal a Google Drive...');
         try {
           const driveFields = await Promise.race([
             syncRunnerMediaViaAppsScript({
               ...newRunner,
-              voucherUrl: voucherPreview || undefined,
-              paymentProofImage: voucherPreview || undefined,
-              personalPhotoUrl: personalPhotoPreview || undefined,
+              personalPhotoUrl: personalPhotoPreview,
             }),
             new Promise<Record<string, never>>((resolve) => setTimeout(() => resolve({}), 12000)),
           ]);
@@ -298,18 +242,16 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
             body: JSON.stringify(newRunner),
             signal: apiController.signal,
           });
-          if (paymentStatus === 'Verificado' || kitAlreadyDelivered) {
+          if (kitAlreadyDelivered) {
             await fetch('/api/runner/update', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 runnerId: newRunner.id,
-                paymentStatus,
-                confirmedAtStart: kitAlreadyDelivered,
-                ...(kitAlreadyDelivered ? { startCheckinTime: now } : {}),
-                promoCode: newRunner.promoCode || '',
-                hasPreviousDiscount: newRunner.hasPreviousDiscount,
-                amountPaid: newRunner.amountPaid,
+                paymentStatus: 'Verificado',
+                amountPaid: 0,
+                confirmedAtStart: true,
+                startCheckinTime: now,
               }),
             }).catch(() => {});
           }
@@ -326,7 +268,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
         type: 'runner_login',
         runner: newRunner,
         title: 'Registro Manual desde Panel Organizador',
-        description: `${newRunner.firstName} ${newRunner.lastName} (${newRunner.id}) registrado por organizador`,
+        description: `${newRunner.firstName} ${newRunner.lastName} (${newRunner.id}) registrado manualmente sin cobro`,
       });
 
       onRunnerCreated(newRunner);
@@ -352,7 +294,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
       isCreatedRioja
         ? `🏃 Categoría: ${createdRunner.raceCategory || 'Libre 5K'}`
         : `👕 Talla de Polo: ${createdRunner.tShirtSize || 'M'} | 🦃 Ticket Pavo: ${createdRunner.turkeyRaffleTicket || '-'}`,
-      `💳 Monto: S/ ${Number(createdRunner.amountPaid || 0).toFixed(2)} (${createdRunner.paymentStatus})`,
+      `✅ Estado: Habilitado (Registro Oficial Organizador)`,
       `🎒 Verifica tu dorsal y credencial en *Mi Espacio* ingresando tu DNI en: ${url}`,
     ];
     try {
@@ -376,7 +318,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                 Registrar Atleta Manualmente
               </h3>
               <p className="text-[11px] text-neutral-400 font-sans mt-0.5">
-                Exclusivo Organizador • Habilita verificación inmediata en Mi Espacio con su DNI
+                Registro directo del organizador • Sin contabilización en caja • Todos los beneficios activos
               </p>
             </div>
           </div>
@@ -393,7 +335,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
         {/* Body */}
         <div className="p-5 sm:p-6">
           {createdRunner ? (
-            /* Success confirmation view */
+            /* Success confirmation view (NO prices) */
             <div className="space-y-5 text-center py-2">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 border-2 border-emerald-500/60 flex items-center justify-center text-emerald-400">
                 <CheckCircle2 className="w-9 h-9" />
@@ -401,14 +343,14 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
 
               <div>
                 <span className="inline-block px-3 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono font-bold uppercase tracking-wider mb-2">
-                  ✓ Guardado en Cloud Firestore
+                  ✓ Guardado en Cloud Firestore · No contabilizado en caja
                 </span>
                 <h4 className="font-bebas text-3xl sm:text-4xl text-white uppercase tracking-wide">
                   ¡Atleta Registrado con Éxito!
                 </h4>
                 <p className="text-xs text-neutral-300 max-w-md mx-auto mt-1">
-                  El participante ya figura en la nómina oficial y puede consultar su dorsal y
-                  credencial en <strong>Mi Espacio</strong> usando su DNI{' '}
+                  El participante ya figura en la nómina oficial con todos los beneficios y puede
+                  consultar su dorsal en <strong>Mi Espacio</strong> usando su DNI{' '}
                   <strong className="text-white font-mono">{createdRunner.documentNumber}</strong>.
                 </p>
               </div>
@@ -429,12 +371,15 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                 </div>
                 <div>
                   <span className="text-[10px] uppercase font-bold text-neutral-500 block">
-                    Sede Oficial
+                    Sede & Beneficio
                   </span>
-                  <span className="font-bold text-white">
+                  <span className="font-bold text-white block">
                     {isRiojaRunner(createdRunner)
                       ? `Santa Run Rioja 2026 (${createdRunner.raceCategory || 'Libre 5K'})`
-                      : `Santa Run Tarapoto 2026 (Talla ${createdRunner.tShirtSize || 'M'})`}
+                      : `Santa Run Tarapoto 2026 (Polo talla ${createdRunner.tShirtSize || 'M'})`}
+                  </span>
+                  <span className="text-[10px] text-emerald-400 font-mono">
+                    Kit + Dorsal + Mi Espacio activos
                   </span>
                 </div>
                 <div>
@@ -447,16 +392,11 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                 </div>
                 <div>
                   <span className="text-[10px] uppercase font-bold text-neutral-500 block">
-                    Inversión & Estado
+                    Tipo de Alta
                   </span>
-                  <span className="font-bold text-emerald-400 font-mono">
-                    S/ {Number(createdRunner.amountPaid || 0).toFixed(2)} • {createdRunner.paymentStatus}
+                  <span className="inline-flex items-center gap-1 font-bold text-cyan-300 font-mono">
+                    Registro Manual · Sin cobro
                   </span>
-                  {createdRunner.promoCode && (
-                    <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-violet-950 text-violet-200 border border-violet-500/40 font-mono">
-                      PROMO: {createdRunner.promoCode}
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -489,9 +429,21 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
               </div>
             </div>
           ) : (
-            /* Manual registration form */
+            /* Manual registration form (NO prices, FULL event benefits) */
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Venue Selector */}
+              {/* Zero-accounting info pill */}
+              <div className="p-3 rounded-2xl bg-cyan-950/30 border border-cyan-500/35 text-xs text-cyan-100 flex items-start gap-2.5">
+                <Gift className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  <strong>Sin cobro ni contabilización en caja:</strong> este registro no suma a los
+                  ingresos ni muestra precios, pero otorga al competidor{' '}
+                  <strong>todos los beneficios oficiales</strong> (dorsal, kit,{' '}
+                  {isRioja ? 'show infantil' : 'polo oficial + ticket del Sorteo del Pavo'} y
+                  verificación normal en <strong>Mi Espacio</strong>).
+                </p>
+              </div>
+
+              {/* Venue Selector (NO prices) */}
               <div>
                 <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1.5 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-red-400" />
@@ -516,7 +468,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                       </span>
                     </div>
                     <span className="text-[11px] text-neutral-400 block mt-0.5">
-                      Master Ulala • Polo oficial + Sorteo Pavo • S/ 70 (S/ 59.50 c/desc.)
+                      Master Ulala • Polo oficial + Medalla + Ticket Sorteo del Pavo
                     </span>
                   </button>
 
@@ -538,7 +490,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                       </span>
                     </div>
                     <span className="text-[11px] text-neutral-400 block mt-0.5">
-                      Sacha Runners • Kids 2K (S/ 25) y Libre 5K (S/ 35)
+                      Sacha Runners • Categorías Kids 2K y Libre 5K + Kit completo
                     </span>
                   </button>
                 </div>
@@ -551,7 +503,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                 </div>
               )}
 
-              {/* Rioja Category Selector */}
+              {/* Rioja Category Selector (NO prices) */}
               {isRioja && (
                 <div>
                   <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1.5">
@@ -574,8 +526,8 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                         }`}
                       >
                         <div className="font-bebas text-xl uppercase leading-none">{cat}</div>
-                        <div className="text-xs font-mono text-amber-400 font-bold mt-1">
-                          S/ {cat === 'Kids 2K' ? '25.00' : '35.00'}
+                        <div className="text-[11px] text-emerald-300 mt-1">
+                          {cat === 'Kids 2K' ? 'Recorrido infantil + Kit' : 'Recorrido general + Kit'}
                         </div>
                       </button>
                     ))}
@@ -624,7 +576,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                     className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-red-500"
                   >
                     <option value="DNI">DNI</option>
-                    <option value="CE">CE</option>
+                    <option value="Carnet de Extranjería">CE</option>
                     <option value="Pasaporte">Pasaporte</option>
                   </select>
                 </div>
@@ -693,9 +645,9 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                 </div>
               </div>
 
-              {/* Venue-specific & Email */}
+              {/* T-shirt size (Tarapoto) & Email */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {!isRioja ? (
+                {!isRioja && (
                   <div>
                     <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
                       Talla de Polo Oficial *
@@ -706,37 +658,17 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-red-500"
                     >
                       <option value="Niños">Niños (Talla Infantil)</option>
-                      <option value="S">S</option>
-                      <option value="M">M</option>
-                      <option value="L">L</option>
-                      <option value="XL">XL</option>
+                      <option value="XS">XS (Extra Small)</option>
+                      <option value="S">S (Small)</option>
+                      <option value="M">M (Medium)</option>
+                      <option value="L">L (Large)</option>
+                      <option value="XL">XL (Extra Large)</option>
                       <option value="XXL">XXL</option>
                     </select>
                   </div>
-                ) : (
-                  <div>
-                    <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1 flex items-center justify-between">
-                      <span>Código Promocional (Opcional)</span>
-                      <span className="text-[10px] font-mono text-amber-400 normal-case">
-                        Código oficial: {OFFICIAL_PROMO_CODE}
-                      </span>
-                    </label>
-                    <input
-                      type="text"
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                      placeholder={OFFICIAL_PROMO_CODE}
-                      className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono uppercase text-sm focus:outline-none focus:border-emerald-500"
-                    />
-                    {hasInvalidPromo && (
-                      <span className="text-[10px] text-red-400 font-mono mt-0.5 block">
-                        Código no válido (usa {OFFICIAL_PROMO_CODE}).
-                      </span>
-                    )}
-                  </div>
                 )}
 
-                <div>
+                <div className={isRioja ? 'sm:col-span-2' : ''}>
                   <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
                     Correo Electrónico (Opcional)
                   </label>
@@ -750,116 +682,26 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                 </div>
               </div>
 
-              {/* Tarapoto Promo & Discount Control */}
-              {!isRioja && (
-                <div className="p-3.5 rounded-2xl bg-neutral-950 border border-neutral-800 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                    <div>
-                      <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1 flex items-center justify-between">
-                        <span>Código Promocional</span>
-                        <span className="text-[10px] font-mono text-amber-400 normal-case">
-                          Válido: {OFFICIAL_PROMO_CODE}
-                        </span>
-                      </label>
-                      <input
-                        type="text"
-                        value={promoCode}
-                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                        placeholder={OFFICIAL_PROMO_CODE}
-                        className={`w-full bg-black border rounded-xl px-3.5 py-2 text-white font-mono uppercase text-sm focus:outline-none ${
-                          hasValidPromo
-                            ? 'border-emerald-400'
-                            : hasInvalidPromo
-                              ? 'border-red-500'
-                              : 'border-neutral-700 focus:border-red-500'
-                        }`}
-                      />
-                      {hasValidPromo && (
-                        <span className="text-[10px] text-emerald-400 font-mono mt-1 block">
-                          ✓ {OFFICIAL_PROMO_CODE} aplicado → S/ 59.50
-                        </span>
-                      )}
-                      {hasInvalidPromo && (
-                        <span className="text-[10px] text-red-400 font-mono mt-1 block">
-                          Solo {OFFICIAL_PROMO_CODE} aplica el descuento.
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="pt-1 sm:pt-5">
-                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={manualDiscountToggle || halloweenDniDetected}
-                          disabled={halloweenDniDetected}
-                          onChange={(e) => setManualDiscountToggle(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 accent-amber-500 rounded cursor-pointer"
-                        />
-                        <span className="text-xs text-neutral-200 leading-snug">
-                          <span className="font-bold text-amber-300 flex items-center gap-1">
-                            <Percent className="w-3.5 h-3.5" />
-                            Aplicar 15% OFF (S/ 59.50)
-                          </span>
-                          <span className="text-[10px] text-neutral-400 block">
-                            {halloweenDniDetected
-                              ? 'Detectado automáticamente como atleta Halloween 5K'
-                              : 'Descuento manual autorizado por organizador'}
-                          </span>
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Payment Status, Kit Delivery & Summary Bar */}
-              <div className="p-3.5 rounded-2xl bg-black border border-neutral-800 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-neutral-500 block">
-                    Monto Oficial
-                  </span>
-                  <span className="font-bebas text-3xl text-amber-400 leading-none">
-                    S/ {calculatedAmount.toFixed(2)}
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1">
-                    Estado de Pago
-                  </label>
-                  <select
-                    value={paymentStatus}
-                    onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                    className="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2 text-white font-bold text-xs focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="Verificado">✓ Verificado</option>
-                    <option value="No Verificado">⏳ No Verificado</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="flex items-center gap-2 cursor-pointer select-none bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2">
-                    <input
-                      type="checkbox"
-                      checked={kitAlreadyDelivered}
-                      onChange={(e) => setKitAlreadyDelivered(e.target.checked)}
-                      className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
-                    />
-                    <span className="text-xs text-neutral-200 font-bold flex items-center gap-1">
-                      <PackageCheck className="w-3.5 h-3.5 text-emerald-400" />
-                      Kit entregado
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Optional Drive Uploads (never stored in Firestore) */}
+              {/* Operational row: Kit delivered + Optional personal photo for frame */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="p-3 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-emerald-500/50 flex items-center gap-2.5 cursor-pointer select-none transition">
+                  <input
+                    type="checkbox"
+                    checked={kitAlreadyDelivered}
+                    onChange={(e) => setKitAlreadyDelivered(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
+                  />
+                  <span className="text-xs text-neutral-200 font-bold flex items-center gap-1.5">
+                    <PackageCheck className="w-4 h-4 text-emerald-400" />
+                    Marcar kit como entregado
+                  </span>
+                </label>
+
                 <label className="p-3 rounded-xl bg-neutral-950 border border-dashed border-neutral-700 hover:border-amber-500/70 flex items-center justify-between gap-2 cursor-pointer transition">
                   <div className="flex items-center gap-2 min-w-0">
                     <Camera className="w-4 h-4 text-amber-400 shrink-0" />
                     <span className="text-xs text-neutral-300 truncate">
-                      {personalPhotoFileName || 'Foto personal (Opcional · Drive)'}
+                      {personalPhotoFileName || 'Foto para marco (Opcional · Drive)'}
                     </span>
                   </div>
                   <span className="text-[10px] font-bold px-2 py-1 rounded bg-neutral-800 text-neutral-200 shrink-0">
@@ -869,25 +711,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={(e) => handleFileChange(e, 'photo')}
-                  />
-                </label>
-
-                <label className="p-3 rounded-xl bg-neutral-950 border border-dashed border-neutral-700 hover:border-emerald-500/70 flex items-center justify-between gap-2 cursor-pointer transition">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Upload className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="text-xs text-neutral-300 truncate">
-                      {voucherFileName || 'Voucher pago (Opcional · Drive)'}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-1 rounded bg-neutral-800 text-neutral-200 shrink-0">
-                    {voucherPreview ? '✓ Listo' : 'Subir'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleFileChange(e, 'voucher')}
+                    onChange={handlePhotoChange}
                   />
                 </label>
               </div>
@@ -905,9 +729,9 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Responsabilidad del Organizador:
                   </strong>{' '}
-                  Registro manualmente a este atleta bajo responsabilidad de la organización. El
-                  sistema generará su dorsal oficial en la nube para que pueda verificar su
-                  inscripción normalmente en <strong>Mi Espacio</strong> con su DNI.
+                  Registro manualmente a este competidor sin contabilización económica. Recibirá su
+                  dorsal oficial, {isRioja ? 'su kit completo' : 'su polo y ticket del Sorteo del Pavo'} y
+                  acceso inmediato en <strong>Mi Espacio</strong> con su DNI.
                 </span>
               </label>
 

@@ -1,6 +1,6 @@
 export type DocumentType = 'DNI' | 'Carnet de Extranjería' | 'Pasaporte';
 export type Gender = 'Masculino' | 'Femenino' | 'Otro' | 'Mixto';
-export type PaymentMethod = 'Yape' | 'Plin' | 'Transferencia BCP' | 'Transferencia BBVA' | 'Efectivo / Presencial';
+export type PaymentMethod = 'Yape' | 'Plin' | 'Transferencia BCP' | 'Transferencia BBVA' | 'Efectivo / Presencial' | 'Registro Manual (Sin Costo)';
 export type PaymentStatus = 'Verificado' | 'No Verificado' | 'Pendiente de Verificación';
 export type RaceModality = 'Presencial' | 'Virtual';
 
@@ -63,6 +63,7 @@ export interface RunnerRegistration {
   promoCode?: string;
   hasPreviousDiscount?: boolean;
   amountPaid?: number;
+  isManualEntry?: boolean;
   turkeyRaffleTicket?: string;
   kitClaimed?: boolean;
   santaCapDelivered?: boolean;
