@@ -36,7 +36,7 @@ interface AdminAnalyticsTabProps {
   initialEdition?: 'santa-run-2026' | 'santa-run-rioja-2026';
 }
 
-const SHIRT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const;
+const SHIRT_SIZES = ['Niños', 'S', 'M', 'L', 'XL', 'XXL'] as const;
 
 export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
   registrations,
@@ -110,7 +110,9 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
   // T-Shirt size distribution (Tarapoto)
   const shirtBreakdown = useMemo(() => {
     return SHIRT_SIZES.map((size) => {
-      const matching = santaRunners.filter((r) => (r.tShirtSize || 'M').toUpperCase() === size);
+      const matching = santaRunners.filter(
+        (r) => (r.tShirtSize || 'M').trim().toUpperCase() === size.toUpperCase()
+      );
       const verifiedInSize = matching.filter((r) => r.paymentStatus === 'Verificado').length;
       const pct = totalRunners > 0 ? Math.round((matching.length / totalRunners) * 100) : 0;
       return {
@@ -572,7 +574,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                   <div key={item.size} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="w-9 text-center py-0.5 rounded-lg bg-neutral-950 border border-neutral-800 font-mono font-black text-white">
+                        <span className="min-w-[3.75rem] px-2 text-center py-0.5 rounded-lg bg-neutral-950 border border-neutral-800 font-mono font-black text-white">
                           {item.size}
                         </span>
                         <span className="text-neutral-300 font-semibold tabular-nums">

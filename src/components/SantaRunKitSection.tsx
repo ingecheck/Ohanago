@@ -23,7 +23,7 @@ export const SantaRunKitSection: React.FC<SantaRunKitSectionProps> = ({ onRegist
       icon: '👕',
       title: 'Polo Oficial Dry-Fit',
       description: 'Polo técnico microperforado blanco con arte navideño de palmeras, trazos rojos y corte ergonómico.',
-      tag: 'Tallas S a XXL',
+      tag: 'Tallas Niños, S a XXL',
     },
     {
       icon: '🎅',

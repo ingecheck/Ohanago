@@ -2816,6 +2816,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onChange={(e) => setEditTShirtSizeValue(e.target.value)}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-red-500"
                     >
+                      <option value="Niños">Niños (Talla Infantil)</option>
                       <option value="S">S</option>
                       <option value="M">M</option>
                       <option value="L">L</option>

@@ -561,6 +561,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   onChange={(e) => setTShirtSize(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition font-bold"
                 >
+                  <option value="Niños">Niños (Talla Infantil)</option>
                   <option value="S">S (Small)</option>
                   <option value="M">M (Medium)</option>
                   <option value="L">L (Large)</option>

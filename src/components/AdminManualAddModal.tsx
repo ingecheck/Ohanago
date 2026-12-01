@@ -64,7 +64,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
   const [age, setAge] = useState('25');
   const [gender, setGender] = useState<Gender>('Masculino');
   const [email, setEmail] = useState('');
-  const [tShirtSize, setTShirtSize] = useState<'XS' | 'S' | 'M' | 'L' | 'XL'>('M');
+  const [tShirtSize, setTShirtSize] = useState<string>('M');
 
   // Pago, promoción y responsabilidad del organizador
   const [promoCode, setPromoCode] = useState('');
@@ -702,16 +702,15 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                     </label>
                     <select
                       value={tShirtSize}
-                      onChange={(e) =>
-                        setTShirtSize(e.target.value as 'XS' | 'S' | 'M' | 'L' | 'XL')
-                      }
+                      onChange={(e) => setTShirtSize(e.target.value)}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-red-500"
                     >
-                      <option value="XS">XS</option>
+                      <option value="Niños">Niños (Talla Infantil)</option>
                       <option value="S">S</option>
                       <option value="M">M</option>
                       <option value="L">L</option>
                       <option value="XL">XL</option>
+                      <option value="XXL">XXL</option>
                     </select>
                   </div>
                 ) : (
