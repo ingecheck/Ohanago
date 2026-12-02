@@ -22,6 +22,7 @@ import {
 import { RunnerRegistration } from '../types/race';
 import { BrandLogo } from './BrandLogo';
 import { RiojaRegistrationForm, RiojaCategory } from './RiojaRegistrationForm';
+import { RIOJA_CATEGORIES } from '../utils/checkinManager';
 
 interface RiojaEventPageProps {
   onBackToHub: () => void;
@@ -79,7 +80,7 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
   onOpenAdmin,
   loggedInCompetitorName,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<RiojaCategory>('Libre 5K');
+  const [selectedCategory, setSelectedCategory] = useState<RiojaCategory>('5K Libre');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const scrollToSection = (sectionId: string) => {
@@ -268,8 +269,8 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
               </p>
               <p className="text-sm sm:text-base text-neutral-300 mt-4 leading-relaxed max-w-xl">
                 Una mañana navideña para correr en familia en Rioja. Elige entre{' '}
-                <strong className="text-white">Categoría Kids 2K (S/ 25.00)</strong> o{' '}
-                <strong className="text-white">Categoría Libre 5K (S/ 35.00)</strong> y sé parte de una carrera solidaria con show infantil y kit completo.
+                <strong className="text-amber-300">Infantes 500m, Kids Junior 1K o Kids Élite 2K (S/ 25.00)</strong> y{' '}
+                <strong className="text-white">5K Libre (S/ 35.00)</strong> y sé parte de una carrera solidaria con show infantil y kit completo.
               </p>
             </div>
 
@@ -291,7 +292,7 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
 
               <div className="bg-neutral-950 border border-white/10 rounded-2xl p-4">
                 <span className="flex items-center gap-1.5 text-[11px] font-mono uppercase text-neutral-400 font-bold">
-                  <MapPin className="w-4 h-4 text-emerald-400" /> Llegada
+                  <MapPin className="w-4 h-4 text-emerald-400" /> Partida y Llegada
                 </span>
                 <span className="block text-base font-bold text-white mt-1">Don Diogo</span>
               </div>
@@ -322,8 +323,8 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
           <div className="lg:col-span-6 flex justify-center">
             <div className="w-full max-w-lg rounded-3xl overflow-hidden border border-white/15 bg-black shadow-[0_24px_80px_rgba(220,38,38,0.22)]">
               <img
-                src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_1.00.04_AM__1__922813aa.jpeg"
-                alt="Afiche principal Santa Run Rioja 2026 - OHANA GO y Sacha Runners - 20 de diciembre 7:30 am llegada Don Diogo"
+                src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_5.33.00_PM_2ba265b0.jpeg"
+                alt="Afiche principal Santa Run Rioja 2026 - OHANA GO y Sacha Runners - Domingo 20 de diciembre 7:30 am Partida y Llegada Don Diogo"
                 referrerPolicy="no-referrer"
                 className="w-full h-auto object-contain block"
               />
@@ -343,116 +344,108 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
               Inversión Oficial · Domingo 20 de Diciembre
             </p>
             <h2 className="font-bebas text-4xl sm:text-6xl text-white uppercase tracking-wide mt-2 leading-none">
-              CATEGORÍAS <span className="text-red-500">KIDS 2K & LIBRE 5K</span>
+              NUESTRAS CATEGORÍAS <span className="text-red-500">Y DISTANCIAS</span>
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Official Pricing Poster */}
-            <div className="lg:col-span-5 flex items-center justify-center bg-black border border-white/10 rounded-3xl overflow-hidden p-2">
-              <img
-                src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_1.00.04_AM_15cabe8b.jpeg"
-                alt="Tarifas oficiales Santa Run Rioja 2026: Categoría Kids 2K S/ 25.00 y Categoría Libre 5K S/ 35.00"
-                referrerPolicy="no-referrer"
-                className="w-full h-auto max-h-[540px] object-contain rounded-2xl"
-              />
+          <div className="space-y-8">
+            {/* Updated Official Flyers: Categorías y Distancias + Costo de Inscripción */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+              <div className="flex items-center justify-center bg-black border border-white/15 rounded-3xl overflow-hidden p-2 shadow-2xl">
+                <img
+                  src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_5.33.01_PM_5b960a55.jpeg"
+                  alt="Nuestras categorías y distancias Santa Run Rioja 2026: Infantes 500m, Kids Junior 1K, Kids Élite 2K y 5K Libre"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto max-h-[600px] object-contain rounded-2xl"
+                />
+              </div>
+              <div className="flex items-center justify-center bg-black border border-white/15 rounded-3xl overflow-hidden p-2 shadow-2xl">
+                <img
+                  src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_5.33.01_PM__2__5b6a1623.jpeg"
+                  alt="Costo de inscripción Santa Run Rioja 2026: Infantes, Kids Junior y Kids Élite S/ 25; 5K Libre S/ 35; WhatsApp 902 227 356"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-auto max-h-[600px] object-contain rounded-2xl"
+                />
+              </div>
             </div>
 
-            {/* Two Interactive Pricing Cards */}
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch">
-              {/* KIDS 2K */}
-              <div className="bg-neutral-950 border-2 border-amber-400/50 rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono uppercase tracking-widest text-amber-400 font-bold">
-                      Infantil / Familiar
-                    </span>
-                    <span className="text-xs font-mono text-neutral-400 shrink-0">20 DIC</span>
-                  </div>
-                  <div>
-                    <h3 className="font-bebas text-4xl xl:text-5xl text-white uppercase leading-none">
-                      CATEGORÍA <span className="text-amber-400">KIDS 2K</span>
-                    </h3>
-                    <div className="mt-4 pt-3 border-t border-white/10">
-                      <span className="block font-bebas text-5xl xl:text-6xl text-white tabular-nums leading-none whitespace-nowrap">
-                        S/ 25.00
-                      </span>
-                      <span className="block text-xs text-neutral-400 mt-1">
-                        inscripción completa
-                      </span>
-                    </div>
-                  </div>
-                  <ul className="space-y-2.5 text-sm text-neutral-300 pt-3 border-t border-white/10">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>Recorrido seguro de 2 kilómetros para niños y niñas</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>Kit completo: medalla, gorra, panetón, chocolate y pulsera</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>Acceso al Show Infantil en Don Diogo</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectCategoryAndRegister('Kids 2K')}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-bebas text-2xl tracking-wider uppercase transition cursor-pointer font-black whitespace-nowrap"
+            {/* Four Official Interactive Category Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+              {RIOJA_CATEGORIES.map((cat) => (
+                <div
+                  key={cat.id}
+                  className={`bg-neutral-950 border-2 rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6 ${
+                    cat.isKidsTier ? 'border-amber-400/50' : 'border-red-500/60'
+                  }`}
                 >
-                  Elegir Kids 2K (S/ 25.00)
-                </button>
-              </div>
-
-              {/* LIBRE 5K */}
-              <div className="bg-neutral-950 border-2 border-red-500/60 rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono uppercase tracking-widest text-red-400 font-bold">
-                      Jóvenes & Adultos
-                    </span>
-                    <span className="text-xs font-mono text-neutral-400 shrink-0">20 DIC</span>
-                  </div>
-                  <div>
-                    <h3 className="font-bebas text-4xl xl:text-5xl text-white uppercase leading-none">
-                      CATEGORÍA <span className="text-red-500">LIBRE 5K</span>
-                    </h3>
-                    <div className="mt-4 pt-3 border-t border-white/10">
-                      <span className="block font-bebas text-5xl xl:text-6xl text-white tabular-nums leading-none whitespace-nowrap">
-                        S/ 35.00
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-xs font-mono uppercase tracking-widest font-bold ${
+                          cat.isKidsTier ? 'text-amber-400' : 'text-red-400'
+                        }`}
+                      >
+                        {cat.ageRange}
                       </span>
-                      <span className="block text-xs text-neutral-400 mt-1">
-                        inscripción completa
-                      </span>
+                      <span className="text-xs font-mono text-neutral-400 shrink-0">20 DIC</span>
                     </div>
+                    <div>
+                      <h3 className="font-bebas text-4xl xl:text-5xl text-white uppercase leading-none">
+                        {cat.title}{' '}
+                        <span className={cat.isKidsTier ? 'text-amber-400' : 'text-red-500'}>
+                          {cat.distance}
+                        </span>
+                      </h3>
+                      <div className="mt-4 pt-3 border-t border-white/10">
+                        <span className="block font-bebas text-5xl xl:text-6xl text-white tabular-nums leading-none whitespace-nowrap">
+                          S/ {cat.price.toFixed(2)}
+                        </span>
+                        <span className="block text-xs text-neutral-400 mt-1">
+                          Partida y Llegada: Don Diogo · 7:30 a. m.
+                        </span>
+                      </div>
+                    </div>
+                    <ul className="space-y-2.5 text-sm text-neutral-300 pt-3 border-t border-white/10">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            cat.isKidsTier ? 'text-amber-400' : 'text-red-400'
+                          }`}
+                        />
+                        <span>{cat.note}</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            cat.isKidsTier ? 'text-amber-400' : 'text-red-400'
+                          }`}
+                        />
+                        <span>Kit completo: medalla, gorra, hidratación, panetón, chocolate y pulsera</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            cat.isKidsTier ? 'text-amber-400' : 'text-red-400'
+                          }`}
+                        />
+                        <span>Acceso al Show Infantil familiar en Don Diogo</span>
+                      </li>
+                    </ul>
                   </div>
-                  <ul className="space-y-2.5 text-sm text-neutral-300 pt-3 border-t border-white/10">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-red-400 shrink-0" />
-                      <span>Circuito oficial de 5 kilómetros por Rioja</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-red-400 shrink-0" />
-                      <span>Kit completo: medalla, gorra, hidratación, panetón y chocolate</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-red-400 shrink-0" />
-                      <span>Meta festiva en Don Diogo con show infantil</span>
-                    </li>
-                  </ul>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleSelectCategoryAndRegister('Libre 5K')}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bebas text-2xl tracking-wider uppercase transition cursor-pointer shadow-lg shadow-red-600/25 whitespace-nowrap"
-                >
-                  Elegir Libre 5K (S/ 35.00)
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCategoryAndRegister(cat.id)}
+                    className={`w-full py-3.5 px-5 rounded-2xl font-bebas text-2xl tracking-wider uppercase transition cursor-pointer whitespace-nowrap ${
+                      cat.isKidsTier
+                        ? 'bg-amber-500 hover:bg-amber-400 text-black font-black'
+                        : 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/25'
+                    }`}
+                  >
+                    Elegir {cat.id} (S/ {cat.price.toFixed(2)})
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -468,7 +461,7 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
           <div className="lg:col-span-7 space-y-6">
             <div>
               <p className="text-xs font-mono font-bold uppercase tracking-[0.26em] text-amber-400">
-                Beneficios Incluidos en Ambas Categorías
+                Beneficios Incluidos en Todas las Categorías
               </p>
               <h2 className="font-bebas text-4xl sm:text-6xl text-white uppercase tracking-wide mt-2 leading-none">
                 TU KIT <span className="text-red-500">INCLUYE</span>
@@ -520,7 +513,7 @@ export const RiojaEventPage: React.FC<RiojaEventPageProps> = ({
           <div className="lg:col-span-5 flex justify-center">
             <div className="w-full max-w-md rounded-3xl overflow-hidden border border-white/15 bg-black shadow-2xl">
               <img
-                src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_1.00.04_AM__3__f1f05e5d.jpeg"
+                src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_5.33.01_PM__1__2b0e64d2.jpeg"
                 alt="Tu kit Santa Run Rioja 2026 incluye medalla finisher, gorra navideña, hidratación, panetón, chocolate, pulsera y show infantil"
                 referrerPolicy="no-referrer"
                 className="w-full h-auto object-contain block"

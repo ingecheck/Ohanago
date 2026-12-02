@@ -26,6 +26,8 @@ import {
   saveRegistrationFirestore,
   isRiojaRunner,
   isTarapotoRunner,
+  RiojaOfficialCategory,
+  RIOJA_CATEGORIES,
 } from '../utils/checkinManager';
 import {
   syncRunnerMediaViaAppsScript,
@@ -49,7 +51,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
   const [edition, setEdition] = useState<'santa-run-2026' | 'santa-run-rioja-2026'>(
     defaultEdition
   );
-  const [raceCategory, setRaceCategory] = useState<'Kids 2K' | 'Libre 5K'>('Libre 5K');
+  const [raceCategory, setRaceCategory] = useState<RiojaOfficialCategory>('5K Libre');
 
   // Datos personales
   const [firstName, setFirstName] = useState('');
@@ -109,7 +111,9 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
     setLastName('');
     setDocumentNumber('');
     setWhatsapp('');
-    setAge(isRioja && raceCategory === 'Kids 2K' ? '10' : '25');
+    const defaultCatAge =
+      RIOJA_CATEGORIES.find((c) => c.id === raceCategory)?.defaultAge ?? 25;
+    setAge(isRioja ? String(defaultCatAge) : '25');
     setEmail('');
     setKitAlreadyDelivered(false);
     setPersonalPhotoPreview(null);
@@ -181,7 +185,11 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
         documentType,
         documentNumber: documentNumber.trim(),
         whatsapp: whatsapp.trim(),
-        age: Number(age) || (isRioja && raceCategory === 'Kids 2K' ? 10 : 25),
+        age:
+          Number(age) ||
+          (isRioja
+            ? RIOJA_CATEGORIES.find((c) => c.id === raceCategory)?.defaultAge ?? 25
+            : 25),
         ...(isRioja ? {} : { tShirtSize }),
         gender,
         email: email.trim(),
@@ -292,7 +300,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
       `🪪 DNI: ${createdRunner.documentNumber}`,
       `🏅 ID / Dorsal Oficial: *${createdRunner.id}* (N° ${String(createdRunner.bibNumber).padStart(4, '0')})`,
       isCreatedRioja
-        ? `🏃 Categoría: ${createdRunner.raceCategory || 'Libre 5K'}`
+        ? `🏃 Categoría: ${createdRunner.raceCategory || '5K Libre'}`
         : `👕 Talla de Polo: ${createdRunner.tShirtSize || 'M'} | 🦃 Ticket Pavo: ${createdRunner.turkeyRaffleTicket || '-'}`,
       `✅ Estado: Habilitado (Registro Oficial Organizador)`,
       `🎒 Verifica tu dorsal y credencial en *Mi Espacio* ingresando tu DNI en: ${url}`,
@@ -375,7 +383,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                   </span>
                   <span className="font-bold text-white block">
                     {isRiojaRunner(createdRunner)
-                      ? `Santa Run Rioja 2026 (${createdRunner.raceCategory || 'Libre 5K'})`
+                      ? `Santa Run Rioja 2026 (${createdRunner.raceCategory || '5K Libre'})`
                       : `Santa Run Tarapoto 2026 (Polo talla ${createdRunner.tShirtSize || 'M'})`}
                   </span>
                   <span className="text-[10px] text-emerald-400 font-mono">
@@ -486,11 +494,11 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                         Santa Run Rioja 2026
                       </span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 font-bold">
-                        2K / 5K
+                        500m · 1K · 2K · 5K
                       </span>
                     </div>
                     <span className="text-[11px] text-neutral-400 block mt-0.5">
-                      Sacha Runners • Categorías Kids 2K y Libre 5K + Kit completo
+                      Sacha Runners • Infantes 500m, Kids Junior 1K, Kids Élite 2K y 5K Libre + Kit
                     </span>
                   </button>
                 </div>
@@ -509,25 +517,28 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                   <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1.5">
                     Categoría Santa Run Rioja *
                   </label>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {(['Kids 2K', 'Libre 5K'] as const).map((cat) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {RIOJA_CATEGORIES.map((cat) => (
                       <button
-                        key={cat}
+                        key={cat.id}
                         type="button"
                         onClick={() => {
-                          setRaceCategory(cat);
-                          if (cat === 'Kids 2K' && Number(age) > 14) setAge('10');
-                          if (cat === 'Libre 5K' && Number(age) < 13) setAge('25');
+                          setRaceCategory(cat.id);
+                          setAge(String(cat.defaultAge));
                         }}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                          raceCategory === cat
+                          raceCategory === cat.id
                             ? 'bg-emerald-950/60 border-emerald-400 text-white'
                             : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white'
                         }`}
                       >
-                        <div className="font-bebas text-xl uppercase leading-none">{cat}</div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bebas text-xl uppercase leading-none">
+                            {cat.title} · {cat.distance}
+                          </span>
+                        </div>
                         <div className="text-[11px] text-emerald-300 mt-1">
-                          {cat === 'Kids 2K' ? 'Recorrido infantil + Kit' : 'Recorrido general + Kit'}
+                          {cat.ageRange}
                         </div>
                       </button>
                     ))}

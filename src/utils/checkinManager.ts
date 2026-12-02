@@ -168,11 +168,86 @@ export function isManualOrganizerRunner(r?: Partial<RunnerRegistration> | null):
   );
 }
 
+export type RiojaOfficialCategory =
+  | 'Infantes 500m'
+  | 'Kids Junior 1K'
+  | 'Kids Élite 2K'
+  | '5K Libre';
+
+export const RIOJA_CATEGORIES = [
+  {
+    id: 'Infantes 500m' as const,
+    title: 'INFANTES',
+    distance: '500 m',
+    ageRange: '3 a 4 años',
+    price: 25.0,
+    defaultAge: 4,
+    isKidsTier: true,
+    note: 'Recorrido corto y seguro de 500 metros + kit completo y show infantil.',
+  },
+  {
+    id: 'Kids Junior 1K' as const,
+    title: 'KIDS JUNIOR',
+    distance: '1K',
+    ageRange: '5 a 7 años',
+    price: 25.0,
+    defaultAge: 6,
+    isKidsTier: true,
+    note: 'Circuito de 1 kilómetro + medalla, gorra, panetón, chocolate y show infantil.',
+  },
+  {
+    id: 'Kids Élite 2K' as const,
+    title: 'KIDS ÉLITE',
+    distance: '2K',
+    ageRange: '8 a 12 años · Adultos también pueden correr 2K',
+    price: 25.0,
+    defaultAge: 10,
+    isKidsTier: true,
+    note: 'Distancia de 2 kilómetros (niños 8-12 años y adultos que deseen correr 2K).',
+  },
+  {
+    id: '5K Libre' as const,
+    title: '5K LIBRE',
+    distance: '5K',
+    ageRange: 'Adultos y menores con consentimiento de padres',
+    price: 35.0,
+    defaultAge: 25,
+    isKidsTier: false,
+    note: 'Circuito oficial de 5K con partida y llegada en Don Diogo + kit completo.',
+  },
+] as const;
+
+export function isRiojaKidsTierCategory(category?: string | null): boolean {
+  const c = String(category || '').trim().toLowerCase();
+  return (
+    c.includes('infante') ||
+    c.includes('junior') ||
+    c.includes('élite') ||
+    c.includes('elite') ||
+    c.includes('kids') ||
+    c.includes('500') ||
+    c.includes('1k') ||
+    c.includes('2k')
+  );
+}
+
+export function getRiojaCategoryPrice(category?: string | null): number {
+  return isRiojaKidsTierCategory(category) ? 25.0 : 35.0;
+}
+
+export function normalizeRiojaCategory(category?: string | null): RiojaOfficialCategory {
+  const c = String(category || '').trim();
+  if (c === 'Infantes 500m') return 'Infantes 500m';
+  if (c === 'Kids Junior 1K') return 'Kids Junior 1K';
+  if (c === 'Kids Élite 2K' || c === 'Kids 2K') return 'Kids Élite 2K';
+  return '5K Libre';
+}
+
 export function getRunnerBillableAmount(r: Partial<RunnerRegistration>): number {
   if (isManualOrganizerRunner(r)) return 0;
   if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
   if (isRiojaRunner(r)) {
-    return r.raceCategory === 'Kids 2K' ? 25 : 35;
+    return getRiojaCategoryPrice(r.raceCategory);
   }
   return r.hasPreviousDiscount || isValidPromoCode(r.promoCode) ? 59.5 : 70;
 }
@@ -240,9 +315,7 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
       : typeof runner.amountPaid === 'number'
         ? runner.amountPaid
         : isRioja
-          ? cleanCategory === 'Kids 2K'
-            ? 25
-            : 35
+          ? getRiojaCategoryPrice(cleanCategory)
           : runner.hasPreviousDiscount || hasValidPromo
             ? 59.5
             : 70,

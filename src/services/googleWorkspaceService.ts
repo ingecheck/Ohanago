@@ -1,5 +1,11 @@
 import { RunnerRegistration } from '../types/race';
-import { isRiojaRunner, isTarapotoRunner, isManualOrganizerRunner } from '../utils/checkinManager';
+import {
+  isRiojaRunner,
+  isTarapotoRunner,
+  isManualOrganizerRunner,
+  normalizeRiojaCategory,
+  getRiojaCategoryPrice,
+} from '../utils/checkinManager';
 import * as XLSX from 'xlsx';
 
 function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet {
@@ -105,7 +111,7 @@ function buildRiojaSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet {
     ...riojaList.map((r) => [
       r.id,
       `#${String(r.registrationNumber || 1).padStart(4, '0')}`,
-      r.raceCategory || 'Libre 5K',
+      normalizeRiojaCategory(r.raceCategory),
       r.firstName,
       r.lastName,
       r.documentNumber,
@@ -115,9 +121,7 @@ function buildRiojaSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet {
         ? 'Sin costo (Manual)'
         : r.amountPaid
           ? `S/ ${Number(r.amountPaid).toFixed(2)}`
-          : r.raceCategory === 'Kids 2K'
-            ? 'S/ 25.00'
-            : 'S/ 35.00',
+          : `S/ ${getRiojaCategoryPrice(r.raceCategory).toFixed(2)}`,
       (r.promoCode || '').trim().toUpperCase() || '-',
       r.driveVoucherFileId || r.driveVoucherUrl || r.voucherUrl || r.paymentProofImage ? 'SÍ (Drive)' : 'PENDIENTE',
       r.drivePhotoFileId || r.drivePhotoUrl || r.personalPhotoUrl ? 'SÍ (Drive)' : 'PENDIENTE',

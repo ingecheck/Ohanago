@@ -17,6 +17,10 @@ import {
   OFFICIAL_PROMO_CODE,
   isValidPromoCode,
   isManualOrganizerRunner,
+  RiojaOfficialCategory,
+  RIOJA_CATEGORIES,
+  getRiojaCategoryPrice,
+  normalizeRiojaCategory,
 } from '../utils/checkinManager';
 import { resetAnalyticsSafe } from '../utils/analytics';
 import { doc, setDoc, getDoc, deleteField } from 'firebase/firestore';
@@ -185,7 +189,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editPhoneValue, setEditPhoneValue] = useState('');
   const [editAgeValue, setEditAgeValue] = useState('');
   const [editTShirtSizeValue, setEditTShirtSizeValue] = useState('M');
-  const [editRaceCategoryValue, setEditRaceCategoryValue] = useState<'Kids 2K' | 'Libre 5K'>('Libre 5K');
+  const [editRaceCategoryValue, setEditRaceCategoryValue] = useState<RiojaOfficialCategory>('5K Libre');
   const [editPaymentRefValue, setEditPaymentRefValue] = useState('');
   const [editPaymentStatusValue, setEditPaymentStatusValue] = useState<PaymentStatus>('No Verificado');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -198,7 +202,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEditPhoneValue(runner.whatsapp || '');
     setEditAgeValue(runner.age ? String(runner.age) : '');
     setEditTShirtSizeValue(runner.tShirtSize || 'M');
-    setEditRaceCategoryValue(runner.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K');
+    setEditRaceCategoryValue(normalizeRiojaCategory(runner.raceCategory));
     const existingPromo =
       runner.promoCode ||
       (runner.paymentReference &&
@@ -221,7 +225,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const newLastName = editLastNameValue.trim() || editingRunner.lastName;
     const newDni = editDniValue.trim();
     const newPhone = editPhoneValue.trim();
-    const newAge = Number(editAgeValue) || editingRunner.age || (editingIsRioja && editRaceCategoryValue === 'Kids 2K' ? 10 : 25);
+    const defaultRiojaAge =
+      RIOJA_CATEGORIES.find((c) => c.id === editRaceCategoryValue)?.defaultAge ?? 25;
+    const newAge = Number(editAgeValue) || editingRunner.age || (editingIsRioja ? defaultRiojaAge : 25);
     const newTShirtSize = editingIsRioja ? undefined : (editTShirtSizeValue || 'M');
     const newRaceCategory = editingIsRioja ? editRaceCategoryValue : editingRunner.raceCategory;
     const rawPromoCode = editPaymentRefValue.trim().toUpperCase();
@@ -236,9 +242,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const newAmountPaid = editingIsManual
       ? 0
       : editingIsRioja
-        ? editRaceCategoryValue === 'Kids 2K'
-          ? 25.0
-          : 35.0
+        ? getRiojaCategoryPrice(editRaceCategoryValue)
         : newHasDiscount
           ? 59.5
           : 70.0;
@@ -423,15 +427,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         'Fecha Registro',
       ];
       const rows = list.map((r, i) => {
-        const cat = r.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K';
+        const cat = normalizeRiojaCategory(r.raceCategory);
         const isManual = isManualOrganizerRunner(r);
         const price = isManual
           ? 0
           : typeof r.amountPaid === 'number' && r.amountPaid > 0
             ? r.amountPaid
-            : cat === 'Kids 2K'
-              ? 25
-              : 35;
+            : getRiojaCategoryPrice(cat);
         return [
           i + 1,
           `"${r.id}"`,
@@ -1543,7 +1545,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div className="text-[11px] font-mono text-neutral-400 px-2">
                 {isViewingRioja
-                  ? 'Sede activa: Rioja · Dom 20 Dic · Kids 2K (S/ 25) & Libre 5K (S/ 35)'
+                  ? 'Sede activa: Rioja · Dom 20 Dic · Infantes 500m, Kids Junior 1K, Kids Élite 2K (S/ 25) & 5K Libre (S/ 35)'
                   : isViewingHalloween
                     ? 'Archivo histórico Halloween 5K'
                     : 'Sede activa: Tarapoto · Sáb 19 Dic · 6K (S/ 70 / S/ 59.50)'}
@@ -2146,7 +2148,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     const runnerIsTarapoto = isTarapotoRunner(runner);
                     const runnerIsManual = isManualOrganizerRunner(runner);
                     const isRunVirtual = runner.modality === 'Virtual';
-                    const riojaPrice = runner.raceCategory === 'Kids 2K' ? 25.0 : 35.0;
+                    const riojaPrice = getRiojaCategoryPrice(runner.raceCategory);
                     const displayAmount = runnerIsManual
                       ? null
                       : runner.amountPaid
@@ -2235,7 +2237,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {runnerIsRioja ? (
                               <>
                                 <span className="px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 font-mono font-bold text-xs border border-amber-500/50">
-                                  {runner.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K'}
+                                  {normalizeRiojaCategory(runner.raceCategory)}
                                 </span>
                                 <span className="text-[10px] text-neutral-300 bg-neutral-800 px-1.5 py-0.5 rounded border border-neutral-700">
                                   + Kit Rioja & Show
@@ -2828,11 +2830,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </label>
                     <select
                       value={editRaceCategoryValue}
-                      onChange={(e) => setEditRaceCategoryValue(e.target.value as 'Kids 2K' | 'Libre 5K')}
+                      onChange={(e) => setEditRaceCategoryValue(e.target.value as RiojaOfficialCategory)}
                       className="w-full bg-neutral-950 border border-amber-500/50 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-amber-400"
                     >
-                      <option value="Kids 2K">Kids 2K (S/ 25)</option>
-                      <option value="Libre 5K">Libre 5K (S/ 35)</option>
+                      {RIOJA_CATEGORIES.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.id} (S/ {cat.price.toFixed(0)})
+                        </option>
+                      ))}
                     </select>
                   </div>
                 ) : (
@@ -3155,7 +3160,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
               </div>
               <p className="text-xs text-neutral-400">
-                Archivo exclusivo de Rioja con IDs `SRR-2026`, categoría (`Kids 2K` S/ 25.00 o `Libre 5K` S/ 35.00), edad, código promocional, estado de pago y entrega de kit.
+                Archivo exclusivo de Rioja con IDs `SRR-2026`, categoría (`Infantes 500m`, `Kids Junior 1K`, `Kids Élite 2K` S/ 25.00 o `5K Libre` S/ 35.00), edad, código promocional, estado de pago y entrega de kit.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -3174,9 +3179,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onClick={() => {
                     const headers = ['N°', 'ID Rioja', 'Categoría', 'Nombres', 'Apellidos', 'DNI', 'WhatsApp', 'Edad', 'Monto', 'Código Promocional', 'Pago', 'Kit', 'Fecha'];
                     const rows = riojaRegistrations.map((r, i) => {
-                      const cat = r.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K';
+                      const cat = normalizeRiojaCategory(r.raceCategory);
                       const isManual = isManualOrganizerRunner(r);
-                      const price = isManual ? 0 : Number(r.amountPaid || (cat === 'Kids 2K' ? 25 : 35));
+                      const price = isManual ? 0 : Number(r.amountPaid || getRiojaCategoryPrice(cat));
                       return [
                         i + 1,
                         `"${r.id}"`,

@@ -23,6 +23,9 @@ import {
   reserveNextSantaRunNumber,
   OFFICIAL_PROMO_CODE,
   isValidPromoCode,
+  RiojaOfficialCategory,
+  RIOJA_CATEGORIES,
+  getRiojaCategoryPrice,
 } from '../utils/checkinManager';
 import {
   syncRunnerMediaViaAppsScript,
@@ -30,7 +33,7 @@ import {
 } from '../services/googleDriveService';
 import { trackEvent } from '../utils/analytics';
 
-export type RiojaCategory = 'Kids 2K' | 'Libre 5K';
+export type RiojaCategory = RiojaOfficialCategory;
 
 interface RiojaRegistrationFormProps {
   selectedCategory: RiojaCategory;
@@ -75,7 +78,9 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedYape, setCopiedYape] = useState(false);
 
-  const categoryPrice = selectedCategory === 'Kids 2K' ? 25.0 : 35.0;
+  const selectedCatConfig =
+    RIOJA_CATEGORIES.find((c) => c.id === selectedCategory) || RIOJA_CATEGORIES[3];
+  const categoryPrice = getRiojaCategoryPrice(selectedCategory);
   const normalizedPromoCode = promoCode.trim().toUpperCase();
   const hasPromoCode = isValidPromoCode(normalizedPromoCode);
   const hasInvalidPromoCode = normalizedPromoCode.length > 0 && !hasPromoCode;
@@ -181,7 +186,7 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
         documentType,
         documentNumber: documentNumber.trim(),
         whatsapp: whatsapp.trim(),
-        age: Number(age) || (selectedCategory === 'Kids 2K' ? 10 : 25),
+        age: Number(age) || selectedCatConfig.defaultAge,
         gender,
         email: email.trim(),
         department: 'San Martín',
@@ -334,59 +339,51 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
               1. Elige tu Categoría Oficial *
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-              <button
-                type="button"
-                onClick={() => onCategoryChange('Kids 2K')}
-                className={`p-5 rounded-2xl border-2 text-left transition flex flex-col justify-between cursor-pointer ${
-                  selectedCategory === 'Kids 2K'
-                    ? 'bg-red-950/40 border-amber-400 shadow-lg shadow-amber-500/10'
-                    : 'bg-black border-neutral-800 hover:border-neutral-600'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">
-                      Categoría Infantil
-                    </span>
-                    <h3 className="font-bebas text-3xl text-white uppercase tracking-wide mt-0.5 leading-none">
-                      KIDS 2K
-                    </h3>
-                  </div>
-                  <span className="font-bebas text-3xl text-amber-400 tabular-nums whitespace-nowrap shrink-0">
-                    S/ 25.00
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-300 mt-3 leading-relaxed">
-                  Incluye medalla finisher, gorra navideña, hidratación, panetón, chocolate, pulsera y acceso al show infantil.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onCategoryChange('Libre 5K')}
-                className={`p-5 rounded-2xl border-2 text-left transition flex flex-col justify-between cursor-pointer ${
-                  selectedCategory === 'Libre 5K'
-                    ? 'bg-red-950/40 border-red-500 shadow-lg shadow-red-600/15'
-                    : 'bg-black border-neutral-800 hover:border-neutral-600'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-red-400 font-bold">
-                      Categoría General
-                    </span>
-                    <h3 className="font-bebas text-3xl text-white uppercase tracking-wide mt-0.5 leading-none">
-                      LIBRE 5K
-                    </h3>
-                  </div>
-                  <span className="font-bebas text-3xl text-white tabular-nums whitespace-nowrap shrink-0">
-                    S/ 35.00
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-300 mt-3 leading-relaxed">
-                  Incluye medalla finisher, gorra navideña, hidratación, panetón, chocolate, pulsera y show infantil familiar.
-                </p>
-              </button>
+              {RIOJA_CATEGORIES.map((cat) => {
+                const isSelected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => onCategoryChange(cat.id)}
+                    className={`p-5 rounded-2xl border-2 text-left transition flex flex-col justify-between cursor-pointer ${
+                      isSelected
+                        ? cat.isKidsTier
+                          ? 'bg-red-950/40 border-amber-400 shadow-lg shadow-amber-500/15'
+                          : 'bg-red-950/40 border-red-500 shadow-lg shadow-red-600/20'
+                        : 'bg-black border-neutral-800 hover:border-neutral-600'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span
+                          className={`text-[11px] font-mono uppercase tracking-wider font-bold ${
+                            cat.isKidsTier ? 'text-amber-400' : 'text-red-400'
+                          }`}
+                        >
+                          {cat.ageRange}
+                        </span>
+                        <h3 className="font-bebas text-3xl text-white uppercase tracking-wide mt-0.5 leading-none">
+                          {cat.title}{' '}
+                          <span className={cat.isKidsTier ? 'text-amber-400' : 'text-red-500'}>
+                            · {cat.distance}
+                          </span>
+                        </h3>
+                      </div>
+                      <span
+                        className={`font-bebas text-3xl tabular-nums whitespace-nowrap shrink-0 ${
+                          cat.isKidsTier ? 'text-amber-400' : 'text-white'
+                        }`}
+                      >
+                        S/ {cat.price.toFixed(2)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-300 mt-3 leading-relaxed">
+                      {cat.note}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -493,7 +490,7 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
                   max={95}
                   value={age}
                   onChange={(e) => setAge(e.target.value === '' ? '' : Number(e.target.value))}
-                  placeholder={selectedCategory === 'Kids 2K' ? 'Ej: 9' : 'Ej: 26'}
+                  placeholder={`Ej: ${selectedCatConfig.defaultAge}`}
                   className="w-full bg-black border border-neutral-800 rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-neutral-600 focus:outline-none focus:border-red-500 transition"
                 />
               </div>

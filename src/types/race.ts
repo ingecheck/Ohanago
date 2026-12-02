@@ -59,7 +59,14 @@ export interface RunnerRegistration {
   medalDelivered?: boolean;
   // Santa Run 2026 (Tarapoto & Rioja) specific fields
   edition?: 'santa-run-2026' | 'santa-run-rioja-2026' | 'halloween-5k-2026';
-  raceCategory?: 'Kids 2K' | 'Libre 5K' | '6K General';
+  raceCategory?:
+    | 'Infantes 500m'
+    | 'Kids Junior 1K'
+    | 'Kids Élite 2K'
+    | '5K Libre'
+    | 'Kids 2K'
+    | 'Libre 5K'
+    | '6K General';
   promoCode?: string;
   hasPreviousDiscount?: boolean;
   amountPaid?: number;

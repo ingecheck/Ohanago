@@ -1,7 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RunnerRegistration } from '../types/race';
 import { AnalyticsSummary } from '../utils/analytics';
-import { isRiojaRunner, isTarapotoRunner, isManualOrganizerRunner } from '../utils/checkinManager';
+import {
+  isRiojaRunner,
+  isTarapotoRunner,
+  isManualOrganizerRunner,
+  RIOJA_CATEGORIES,
+  getRiojaCategoryPrice,
+  normalizeRiojaCategory,
+} from '../utils/checkinManager';
 import {
   Users,
   Search,
@@ -88,7 +95,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
     if (isManualOrganizerRunner(r)) return 0;
     if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
     if (isRiojaRunner(r)) {
-      return r.raceCategory === 'Kids 2K' ? 25.0 : 35.0;
+      return getRiojaCategoryPrice(r.raceCategory);
     }
     return r.hasPreviousDiscount ? 59.5 : 70.0;
   };
@@ -128,21 +135,26 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
     });
   }, [santaRunners, totalRunners]);
 
-  // Category distribution (Rioja: Kids 2K S/ 25 vs Libre 5K S/ 35)
+  // Category distribution (Rioja: all 4 official categories)
   const riojaCategoryBreakdown = useMemo(() => {
-    const categories = [
-      { key: 'Kids 2K' as const, label: 'Categoría KIDS 2K', price: 25.0, accent: 'from-amber-500 to-yellow-400' },
-      { key: 'Libre 5K' as const, label: 'Categoría LIBRE 5K', price: 35.0, accent: 'from-red-600 via-rose-500 to-amber-400' },
-    ];
-    return categories.map((cat) => {
-      const matching = santaRunners.filter((r) =>
-        cat.key === 'Kids 2K' ? r.raceCategory === 'Kids 2K' : r.raceCategory !== 'Kids 2K'
+    const accents: Record<string, string> = {
+      'Infantes 500m': 'from-amber-400 to-yellow-300',
+      'Kids Junior 1K': 'from-orange-500 to-amber-400',
+      'Kids Élite 2K': 'from-emerald-500 to-teal-400',
+      '5K Libre': 'from-red-600 via-rose-500 to-amber-400',
+    };
+    return RIOJA_CATEGORIES.map((cat) => {
+      const matching = santaRunners.filter(
+        (r) => normalizeRiojaCategory(r.raceCategory) === cat.id
       );
       const verifiedInCat = matching.filter((r) => r.paymentStatus === 'Verificado').length;
       const pct = totalRunners > 0 ? Math.round((matching.length / totalRunners) * 100) : 0;
       const catRevenue = matching.reduce((sum, r) => sum + getRunnerPrice(r), 0);
       return {
-        ...cat,
+        key: cat.id,
+        label: `${cat.title} (${cat.ageRange.split(' · ')[0]})`,
+        price: cat.price,
+        accent: accents[cat.id] || 'from-amber-500 to-yellow-400',
         total: matching.length,
         verified: verifiedInCat,
         pct,
@@ -512,7 +524,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                     Distribución por Categoría · Rioja 2026
                   </h3>
                   <p className="text-xs text-neutral-400">
-                    Conteo real por categoría (Kids 2K S/ 25.00 y Libre 5K S/ 35.00) · Alianza Sacha Runners.
+                    Conteo real por categoría (Infantes 500m, Kids Junior 1K, Kids Élite 2K S/ 25.00 y 5K Libre S/ 35.00) · Alianza Sacha Runners.
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold text-amber-300 bg-neutral-950 border border-amber-500/30 px-3 py-1 rounded-xl tabular-nums">
@@ -877,7 +889,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                               <>
                                 Cat:{' '}
                                 <strong className="text-amber-300">
-                                  {runner.raceCategory === 'Kids 2K' ? 'Kids 2K' : 'Libre 5K'}
+                                  {normalizeRiojaCategory(runner.raceCategory)}
                                 </strong>
                               </>
                             ) : (

@@ -217,8 +217,8 @@ export const OhanaHubLanding: React.FC<OhanaHubLandingProps> = ({
               {/* Event Poster Showcase — Clean Unobstructed Artwork */}
               <div className="relative bg-black aspect-[4/3] sm:aspect-[16/11] overflow-hidden border-b border-white/10">
                 <img
-                  src="/assets/aistudio/WhatsApp_Image_2026-11-22_at_1.00.04_AM__1__922813aa.jpeg"
-                  alt="Afiche oficial Santa Run Rioja 2026 por OHANA GO en alianza con Sacha Runners"
+                  src="/assets/aistudio/WhatsApp_Image_2026-12-02_at_5.33.00_PM_2ba265b0.jpeg"
+                  alt="Afiche oficial Santa Run Rioja 2026 por OHANA GO en alianza con Sacha Runners — Partida y Llegada Don Diogo"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain bg-black group-hover:scale-[1.03] transition-transform duration-500"
                 />
@@ -240,7 +240,7 @@ export const OhanaHubLanding: React.FC<OhanaHubLandingProps> = ({
                       SANTA RUN <span className="text-amber-400">RIOJA</span> 2026
                     </h2>
                     <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
-                      Categorías <strong className="text-amber-300">Kids 2K (S/ 25.00)</strong> y <strong className="text-white">Libre 5K (S/ 35.00)</strong> con medalla finisher, gorra navideña, panetón, chocolate, pulsera y show infantil.
+                      Categorías <strong className="text-amber-300">Infantes 500m, Kids Junior 1K, Kids Élite 2K (S/ 25.00)</strong> y <strong className="text-white">5K Libre (S/ 35.00)</strong> con medalla finisher, gorra navideña, panetón, chocolate, pulsera y show infantil.
                     </p>
                   </div>
 

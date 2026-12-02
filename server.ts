@@ -543,7 +543,7 @@ app.post('/api/registrations', (req, res) => {
         : typeof newRunner.amountPaid === 'number' && newRunner.amountPaid > 0
           ? newRunner.amountPaid
           : isRioja
-            ? newRunner.raceCategory === 'Kids 2K'
+            ? /infante|junior|élite|elite|kids|500|1k|2k/i.test(String(newRunner.raceCategory || ''))
               ? 25.0
               : 35.0
             : newRunner.hasPreviousDiscount || (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
