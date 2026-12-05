@@ -4,7 +4,8 @@ import {
   isTarapotoRunner,
   isManualOrganizerRunner,
   normalizeRiojaCategory,
-  getRiojaCategoryPrice,
+  getRunnerBillableAmount,
+  getPromoDiscountPercent,
 } from '../utils/checkinManager';
 import * as XLSX from 'xlsx';
 
@@ -36,8 +37,9 @@ function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet
     ],
     ...tarapotoList.map((r) => {
       const isManual = isManualOrganizerRunner(r);
-      const promo = isManual ? '' : (r.promoCode || '').trim().toUpperCase();
-      const hasDiscount = !isManual && Boolean(r.hasPreviousDiscount || promo);
+      const promo = isManual ? '' : (r.promoCode || '').trim();
+      const promoPct = getPromoDiscountPercent(promo);
+      const billable = getRunnerBillableAmount(r);
       return [
         r.id.startsWith('SR-') ? r.id : `SR-2026-${String(r.registrationNumber || 1).padStart(4, '0')}`,
         `#${String(r.registrationNumber || 1).padStart(4, '0')}`,
@@ -47,17 +49,11 @@ function buildTarapotoSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet
         r.whatsapp,
         r.email || '',
         r.tShirtSize || 'M',
-        isManual
-          ? 'Sin costo (Manual)'
-          : r.amountPaid
-            ? `S/ ${Number(r.amountPaid).toFixed(2)}`
-            : hasDiscount
-              ? 'S/ 59.50'
-              : 'S/ 70.00',
+        isManual ? 'Sin costo (Manual)' : `S/ ${billable.toFixed(2)}`,
         isManual
           ? 'Registro Manual Organizador'
           : promo
-            ? `SÍ (Promo: ${promo})`
+            ? `SÍ (${promoPct || 15}% Promo: ${promo})`
             : r.hasPreviousDiscount
               ? 'SÍ (15% Ohana)'
               : 'Tarifa Normal',
@@ -119,10 +115,8 @@ function buildRiojaSheet(registrations: RunnerRegistration[]): XLSX.WorkSheet {
       r.age || '',
       isManualOrganizerRunner(r)
         ? 'Sin costo (Manual)'
-        : r.amountPaid
-          ? `S/ ${Number(r.amountPaid).toFixed(2)}`
-          : `S/ ${getRiojaCategoryPrice(r.raceCategory).toFixed(2)}`,
-      (r.promoCode || '').trim().toUpperCase() || '-',
+        : `S/ ${getRunnerBillableAmount(r).toFixed(2)}`,
+      (r.promoCode || '').trim() || '-',
       r.driveVoucherFileId || r.driveVoucherUrl || r.voucherUrl || r.paymentProofImage ? 'SÍ (Drive)' : 'PENDIENTE',
       r.drivePhotoFileId || r.drivePhotoUrl || r.personalPhotoUrl ? 'SÍ (Drive)' : 'PENDIENTE',
       r.kitClaimed || r.confirmedAtStart ? 'ENTREGADO' : 'PENDIENTE',

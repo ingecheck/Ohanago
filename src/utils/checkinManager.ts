@@ -152,10 +152,51 @@ export function isCloudSantaRunner(r?: Partial<RunnerRegistration> | null): bool
   return isTarapotoRunner(r) || isRiojaRunner(r);
 }
 
+export interface PromoCodeConfig {
+  code: string;
+  discountPercent: number;
+  appliesToTarapoto: boolean;
+  appliesToRioja: boolean;
+}
+
 export const OFFICIAL_PROMO_CODE = 'GO6K';
 
+export const OFFICIAL_PROMO_CODES: readonly PromoCodeConfig[] = [
+  {
+    code: 'GO6K',
+    discountPercent: 15,
+    appliesToTarapoto: true,
+    appliesToRioja: true,
+  },
+  {
+    code: 'AnllyArce18%',
+    discountPercent: 18,
+    appliesToTarapoto: true,
+    appliesToRioja: true,
+  },
+] as const;
+
+export function getPromoCodeConfig(code?: string | null): PromoCodeConfig | null {
+  const normalized = String(code || '').trim().toUpperCase();
+  if (!normalized) return null;
+  return OFFICIAL_PROMO_CODES.find((p) => p.code.toUpperCase() === normalized) || null;
+}
+
+export function normalizePromoCode(code?: string | null): string | undefined {
+  return getPromoCodeConfig(code)?.code;
+}
+
 export function isValidPromoCode(code?: string | null): boolean {
-  return String(code || '').trim().toUpperCase() === OFFICIAL_PROMO_CODE;
+  return getPromoCodeConfig(code) !== null;
+}
+
+export function getPromoDiscountPercent(code?: string | null): number {
+  return getPromoCodeConfig(code)?.discountPercent ?? 0;
+}
+
+export function applyDiscountPercent(basePrice: number, discountPercent: number): number {
+  if (!discountPercent || discountPercent <= 0) return Number(basePrice.toFixed(2));
+  return Number((basePrice * (1 - discountPercent / 100)).toFixed(2));
 }
 
 export function isManualOrganizerRunner(r?: Partial<RunnerRegistration> | null): boolean {
@@ -246,10 +287,12 @@ export function normalizeRiojaCategory(category?: string | null): RiojaOfficialC
 export function getRunnerBillableAmount(r: Partial<RunnerRegistration>): number {
   if (isManualOrganizerRunner(r)) return 0;
   if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
+  const promoDiscount = getPromoDiscountPercent(r.promoCode);
   if (isRiojaRunner(r)) {
-    return getRiojaCategoryPrice(r.raceCategory);
+    return applyDiscountPercent(getRiojaCategoryPrice(r.raceCategory), promoDiscount);
   }
-  return r.hasPreviousDiscount || isValidPromoCode(r.promoCode) ? 59.5 : 70;
+  const effectiveDiscount = Math.max(r.hasPreviousDiscount ? 15 : 0, promoDiscount);
+  return applyDiscountPercent(70, effectiveDiscount);
 }
 
 /**
@@ -268,8 +311,11 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
   const emergencyPhone = sanitizeTextOnlyField(runner.emergencyContactPhone);
   const cleanTShirt = sanitizeTextOnlyField(runner.tShirtSize);
   const cleanCategory = sanitizeTextOnlyField(runner.raceCategory);
-  const cleanPromo = sanitizeTextOnlyField(runner.promoCode).toUpperCase();
-  const hasValidPromo = !isManual && isValidPromoCode(cleanPromo);
+  const rawPromo = sanitizeTextOnlyField(runner.promoCode);
+  const promoConfig = !isManual ? getPromoCodeConfig(rawPromo) : null;
+  const hasValidPromo = promoConfig !== null;
+  const canonicalPromo = promoConfig?.code;
+  const promoDiscountPct = promoConfig?.discountPercent ?? 0;
 
   const ordered: Record<string, any> = {
     // 1. Orden e Identificación
@@ -306,7 +352,7 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
     // 3. Datos de Pago, Código Promocional y Sorteo (solo texto)
     ...(isManual ? { isManualEntry: true } : {}),
     paymentMethod: isManual ? 'Registro Manual (Sin Costo)' : runner.paymentMethod || 'Yape',
-    ...(hasValidPromo ? { promoCode: OFFICIAL_PROMO_CODE } : {}),
+    ...(canonicalPromo ? { promoCode: canonicalPromo } : {}),
     paymentReference: isManual
       ? 'Registro Manual Organizador'
       : sanitizeTextOnlyField(runner.paymentReference),
@@ -315,13 +361,11 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
       : typeof runner.amountPaid === 'number'
         ? runner.amountPaid
         : isRioja
-          ? getRiojaCategoryPrice(cleanCategory)
-          : runner.hasPreviousDiscount || hasValidPromo
-            ? 59.5
-            : 70,
+          ? applyDiscountPercent(getRiojaCategoryPrice(cleanCategory), promoDiscountPct)
+          : applyDiscountPercent(70, Math.max(runner.hasPreviousDiscount ? 15 : 0, promoDiscountPct)),
     hasPreviousDiscount: isManual
       ? false
-      : Boolean(runner.hasPreviousDiscount || (!isRioja && hasValidPromo)),
+      : Boolean(runner.hasPreviousDiscount || hasValidPromo),
     paymentStatus: runner.paymentStatus || (isManual ? 'Verificado' : 'No Verificado'),
     ...(sanitizeTextOnlyField(runner.turkeyRaffleTicket)
       ? { turkeyRaffleTicket: sanitizeTextOnlyField(runner.turkeyRaffleTicket) }

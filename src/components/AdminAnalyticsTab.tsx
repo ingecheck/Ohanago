@@ -6,7 +6,8 @@ import {
   isTarapotoRunner,
   isManualOrganizerRunner,
   RIOJA_CATEGORIES,
-  getRiojaCategoryPrice,
+  getRunnerBillableAmount,
+  isValidPromoCode,
   normalizeRiojaCategory,
 } from '../utils/checkinManager';
 import {
@@ -91,21 +92,14 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
   const verificationRate = totalRunners > 0 ? Math.round((verifiedCount / totalRunners) * 100) : 0;
 
   // Accurate per-sede revenue breakdown (manual organizer entries are NEVER counted in revenue)
-  const getRunnerPrice = (r: RunnerRegistration) => {
-    if (isManualOrganizerRunner(r)) return 0;
-    if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
-    if (isRiojaRunner(r)) {
-      return getRiojaCategoryPrice(r.raceCategory);
-    }
-    return r.hasPreviousDiscount ? 59.5 : 70.0;
-  };
+  const getRunnerPrice = (r: RunnerRegistration) => getRunnerBillableAmount(r);
 
   const manualEntriesCount = santaRunners.filter((r) => isManualOrganizerRunner(r)).length;
   const revenueVerified = verifiedRunners.reduce((sum, r) => sum + getRunnerPrice(r), 0);
   const revenuePending = pendingPaymentRunners.reduce((sum, r) => sum + getRunnerPrice(r), 0);
   const revenueTotal = revenueVerified + revenuePending;
   const discountRunnersCount = santaRunners.filter(
-    (r) => !isManualOrganizerRunner(r) && r.hasPreviousDiscount && !isRiojaRunner(r)
+    (r) => !isManualOrganizerRunner(r) && (r.hasPreviousDiscount || isValidPromoCode(r.promoCode))
   ).length;
 
   // Kit & Google Drive media completion metrics

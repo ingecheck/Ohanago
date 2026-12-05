@@ -21,8 +21,8 @@ import {
   fetchRegistrationsFirestore,
   mergeRegistrationsLists,
   reserveNextSantaRunNumber,
-  OFFICIAL_PROMO_CODE,
-  isValidPromoCode,
+  getPromoCodeConfig,
+  applyDiscountPercent,
   RiojaOfficialCategory,
   RIOJA_CATEGORIES,
   getRiojaCategoryPrice,
@@ -80,10 +80,14 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
 
   const selectedCatConfig =
     RIOJA_CATEGORIES.find((c) => c.id === selectedCategory) || RIOJA_CATEGORIES[3];
-  const categoryPrice = getRiojaCategoryPrice(selectedCategory);
-  const normalizedPromoCode = promoCode.trim().toUpperCase();
-  const hasPromoCode = isValidPromoCode(normalizedPromoCode);
-  const hasInvalidPromoCode = normalizedPromoCode.length > 0 && !hasPromoCode;
+  const baseCategoryPrice = getRiojaCategoryPrice(selectedCategory);
+  const promoConfig = getPromoCodeConfig(promoCode);
+  const hasPromoCode = promoConfig !== null;
+  const hasInvalidPromoCode = promoCode.trim().length > 0 && !hasPromoCode;
+  const categoryPrice = applyDiscountPercent(
+    baseCategoryPrice,
+    promoConfig?.discountPercent ?? 0
+  );
 
   useEffect(() => {
     if (errorMessage) {
@@ -197,8 +201,8 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
         emergencyContactPhone: '',
         willWearCostume: false,
         paymentMethod: 'Yape',
-        promoCode: hasPromoCode ? OFFICIAL_PROMO_CODE : undefined,
-        paymentReference: hasPromoCode ? OFFICIAL_PROMO_CODE : 'Yape Directo',
+        promoCode: promoConfig ? promoConfig.code : undefined,
+        paymentReference: promoConfig ? promoConfig.code : 'Yape Directo',
         amountPaid: categoryPrice,
         hasPreviousDiscount: hasPromoCode,
         paymentStatus: 'No Verificado',
@@ -626,9 +630,21 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
                 <span className="text-[10px] uppercase font-bold text-neutral-400 block">
                   Monto {selectedCategory}
                 </span>
-                <span className="font-bebas text-4xl text-amber-400 tabular-nums leading-none">
-                  S/ {categoryPrice.toFixed(2)}
-                </span>
+                <div className="flex items-baseline sm:justify-end gap-2">
+                  <span className="font-bebas text-4xl text-amber-400 tabular-nums leading-none">
+                    S/ {categoryPrice.toFixed(2)}
+                  </span>
+                  {promoConfig && (
+                    <span className="text-xs font-mono text-neutral-500 line-through tabular-nums">
+                      S/ {baseCategoryPrice.toFixed(2)}
+                    </span>
+                  )}
+                </div>
+                {promoConfig && (
+                  <span className="text-[10px] font-mono font-bold text-emerald-400 block mt-0.5">
+                    -{promoConfig.discountPercent}% OFF ({promoConfig.code})
+                  </span>
+                )}
               </div>
             </div>
 
@@ -645,15 +661,19 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
                           : 'text-amber-400'
                     }`}
                   >
-                    {hasPromoCode ? '✓ Válido' : hasInvalidPromoCode ? 'Código no válido' : 'Opcional'}
+                    {promoConfig
+                      ? `✓ ${promoConfig.discountPercent}% OFF Aplicado`
+                      : hasInvalidPromoCode
+                        ? 'Código no válido'
+                        : 'Opcional'}
                   </span>
                 </label>
                 <input
                   type="text"
                   value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Ingresa tu código promocional"
-                  className={`w-full bg-black border rounded-xl px-4 py-3 text-sm font-mono uppercase text-white placeholder-neutral-600 focus:outline-none transition ${
+                  className={`w-full bg-black border rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-neutral-600 focus:outline-none transition ${
                     hasPromoCode
                       ? 'border-emerald-400 focus:border-emerald-300'
                       : hasInvalidPromoCode
@@ -661,9 +681,9 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
                         : 'border-neutral-800 focus:border-emerald-500'
                   }`}
                 />
-                {hasPromoCode && (
+                {promoConfig && (
                   <span className="text-[11px] text-emerald-300 font-mono mt-1 block">
-                    ✓ Código promocional válido: <strong>{OFFICIAL_PROMO_CODE}</strong>
+                    ✓ Código válido: <strong>{promoConfig.code}</strong> — {promoConfig.discountPercent}% OFF aplicado (Pagarás S/ {categoryPrice.toFixed(2)})
                   </span>
                 )}
                 {hasInvalidPromoCode && (

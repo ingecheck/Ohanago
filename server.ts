@@ -528,33 +528,44 @@ app.post('/api/registrations', (req, res) => {
       newRunner.isManualEntry || newRunner.amountPaid === 0
         ? 'Registro Manual (Sin Costo)'
         : 'Yape',
-    promoCode:
-      !(newRunner.isManualEntry || newRunner.amountPaid === 0) &&
-      (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
-        ? 'GO6K'
-        : undefined,
-    paymentReference:
-      newRunner.isManualEntry || newRunner.amountPaid === 0
-        ? 'Registro Manual Organizador'
-        : (newRunner.paymentReference || '').trim(),
-    amountPaid:
-      newRunner.isManualEntry || newRunner.amountPaid === 0
-        ? 0
-        : typeof newRunner.amountPaid === 'number' && newRunner.amountPaid > 0
-          ? newRunner.amountPaid
-          : isRioja
-            ? /infante|junior|élite|elite|kids|500|1k|2k/i.test(String(newRunner.raceCategory || ''))
-              ? 25.0
-              : 35.0
-            : newRunner.hasPreviousDiscount || (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K'
-              ? 59.5
-              : 70.0,
-    hasPreviousDiscount:
-      newRunner.isManualEntry || newRunner.amountPaid === 0
-        ? false
-        : Boolean(
-            newRunner.hasPreviousDiscount || (!isRioja && (newRunner.promoCode || '').trim().toUpperCase() === 'GO6K')
-          ),
+    ...(() => {
+      const SERVER_PROMO_CODES = [
+        { code: 'GO6K', discountPercent: 15 },
+        { code: 'AnllyArce18%', discountPercent: 18 },
+      ];
+      const isManual = Boolean(newRunner.isManualEntry || newRunner.amountPaid === 0);
+      const rawPromo = String(newRunner.promoCode || '').trim().toUpperCase();
+      const matchedPromo = !isManual
+        ? SERVER_PROMO_CODES.find((p) => p.code.toUpperCase() === rawPromo) || null
+        : null;
+      const applyDisc = (base: number, pct: number) =>
+        pct > 0 ? Number((base * (1 - pct / 100)).toFixed(2)) : Number(base.toFixed(2));
+      const baseRioja = /infante|junior|élite|elite|kids|500|1k|2k/i.test(
+        String(newRunner.raceCategory || '')
+      )
+        ? 25.0
+        : 35.0;
+      const effectiveTarapotoPct = Math.max(
+        newRunner.hasPreviousDiscount ? 15 : 0,
+        matchedPromo?.discountPercent ?? 0
+      );
+      return {
+        promoCode: matchedPromo ? matchedPromo.code : undefined,
+        paymentReference: isManual
+          ? 'Registro Manual Organizador'
+          : (newRunner.paymentReference || '').trim(),
+        amountPaid: isManual
+          ? 0
+          : typeof newRunner.amountPaid === 'number' && newRunner.amountPaid > 0
+            ? newRunner.amountPaid
+            : isRioja
+              ? applyDisc(baseRioja, matchedPromo?.discountPercent ?? 0)
+              : applyDisc(70.0, effectiveTarapotoPct),
+        hasPreviousDiscount: isManual
+          ? false
+          : Boolean(newRunner.hasPreviousDiscount || matchedPromo !== null),
+      };
+    })(),
     paymentStatus:
       newRunner.isManualEntry || newRunner.amountPaid === 0
         ? newRunner.paymentStatus || 'Verificado'
@@ -779,7 +790,14 @@ app.post('/api/runner/update', (req, res) => {
       ...(raceCategory !== undefined ? { raceCategory } : {}),
       ...(amountPaid !== undefined ? { amountPaid: Number(amountPaid) } : {}),
       ...(promoCode !== undefined
-        ? { promoCode: String(promoCode).trim().toUpperCase() === 'GO6K' ? 'GO6K' : undefined }
+        ? {
+            promoCode: (() => {
+              const norm = String(promoCode).trim().toUpperCase();
+              if (norm === 'GO6K') return 'GO6K';
+              if (norm === 'ANLLYARCE18%') return 'AnllyArce18%';
+              return undefined;
+            })(),
+          }
         : {}),
       ...(hasPreviousDiscount !== undefined ? { hasPreviousDiscount: Boolean(hasPreviousDiscount) } : {}),
       ...(paymentReference !== undefined ? { paymentReference: String(paymentReference).trim() } : {}),
