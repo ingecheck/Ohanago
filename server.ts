@@ -545,6 +545,9 @@ app.post('/api/registrations', (req, res) => {
       )
         ? 25.0
         : 35.0;
+      const isTarapotoNoShirt =
+        !isRioja && /^sin\s*polo$/i.test(String(newRunner.tShirtSize || '').trim());
+      const baseTarapoto = isTarapotoNoShirt ? 35.0 : 70.0;
       const effectiveTarapotoPct = Math.max(
         newRunner.hasPreviousDiscount ? 15 : 0,
         matchedPromo?.discountPercent ?? 0
@@ -560,7 +563,7 @@ app.post('/api/registrations', (req, res) => {
             ? newRunner.amountPaid
             : isRioja
               ? applyDisc(baseRioja, matchedPromo?.discountPercent ?? 0)
-              : applyDisc(70.0, effectiveTarapotoPct),
+              : applyDisc(baseTarapoto, effectiveTarapotoPct),
         hasPreviousDiscount: isManual
           ? false
           : Boolean(newRunner.hasPreviousDiscount || matchedPromo !== null),

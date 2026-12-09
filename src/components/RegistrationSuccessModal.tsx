@@ -1,7 +1,7 @@
 import React from 'react';
 import { RunnerRegistration } from '../types/race';
 import { DigitalBib } from './DigitalBib';
-import { isRiojaRunner } from '../utils/checkinManager';
+import { isRiojaRunner, isTarapotoNoShirtRunner, getRunnerBillableAmount } from '../utils/checkinManager';
 import { CheckCircle, Clock, X, UserCheck } from 'lucide-react';
 
 interface RegistrationSuccessModalProps {
@@ -79,11 +79,21 @@ export const RegistrationSuccessModal: React.FC<RegistrationSuccessModalProps> =
                 <span className="text-neutral-400">Código de Solicitud:</span>
                 <span className="font-mono font-bold text-white">{registration.id}</span>
               </div>
-              {isRioja && (
+              {isRioja ? (
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="text-neutral-400">Categoría Rioja:</span>
                   <span className="font-bold text-amber-300">
-                    {registration.raceCategory || 'Libre 5K'} · S/ {Number(registration.amountPaid || 35).toFixed(2)}
+                    {registration.raceCategory || '5K Libre'} · S/ {getRunnerBillableAmount(registration).toFixed(2)}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="text-neutral-400">Modalidad Tarapoto:</span>
+                  <span className="font-bold text-amber-300">
+                    {isTarapotoNoShirtRunner(registration)
+                      ? 'Sin Polo'
+                      : `Con Polo (Talla ${registration.tShirtSize || 'M'})`}{' '}
+                    · S/ {getRunnerBillableAmount(registration).toFixed(2)}
                   </span>
                 </div>
               )}

@@ -199,6 +199,20 @@ export function applyDiscountPercent(basePrice: number, discountPercent: number)
   return Number((basePrice * (1 - discountPercent / 100)).toFixed(2));
 }
 
+export const TARAPOTO_NO_SHIRT_VALUE = 'Sin Polo';
+export const TARAPOTO_WITH_SHIRT_PRICE = 70.0;
+export const TARAPOTO_NO_SHIRT_PRICE = 35.0;
+
+export function isTarapotoNoShirtRunner(r?: Partial<RunnerRegistration> | null): boolean {
+  if (!r || isRiojaRunner(r)) return false;
+  const size = String(r.tShirtSize || '').trim().toLowerCase();
+  return size === 'sin polo' || size === 'sinpolo' || size === 'no polo';
+}
+
+export function getTarapotoBasePrice(r?: Partial<RunnerRegistration> | null): number {
+  return isTarapotoNoShirtRunner(r) ? TARAPOTO_NO_SHIRT_PRICE : TARAPOTO_WITH_SHIRT_PRICE;
+}
+
 export function isManualOrganizerRunner(r?: Partial<RunnerRegistration> | null): boolean {
   if (!r) return false;
   return Boolean(
@@ -291,8 +305,9 @@ export function getRunnerBillableAmount(r: Partial<RunnerRegistration>): number 
   if (isRiojaRunner(r)) {
     return applyDiscountPercent(getRiojaCategoryPrice(r.raceCategory), promoDiscount);
   }
+  const baseTarapoto = getTarapotoBasePrice(r);
   const effectiveDiscount = Math.max(r.hasPreviousDiscount ? 15 : 0, promoDiscount);
-  return applyDiscountPercent(70, effectiveDiscount);
+  return applyDiscountPercent(baseTarapoto, effectiveDiscount);
 }
 
 /**
@@ -362,7 +377,10 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
         ? runner.amountPaid
         : isRioja
           ? applyDiscountPercent(getRiojaCategoryPrice(cleanCategory), promoDiscountPct)
-          : applyDiscountPercent(70, Math.max(runner.hasPreviousDiscount ? 15 : 0, promoDiscountPct)),
+          : applyDiscountPercent(
+              getTarapotoBasePrice(runner),
+              Math.max(runner.hasPreviousDiscount ? 15 : 0, promoDiscountPct)
+            ),
     hasPreviousDiscount: isManual
       ? false
       : Boolean(runner.hasPreviousDiscount || hasValidPromo),

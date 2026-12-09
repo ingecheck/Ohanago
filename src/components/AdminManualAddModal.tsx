@@ -26,6 +26,8 @@ import {
   saveRegistrationFirestore,
   isRiojaRunner,
   isTarapotoRunner,
+  isTarapotoNoShirtRunner,
+  TARAPOTO_NO_SHIRT_VALUE,
   RiojaOfficialCategory,
   RIOJA_CATEGORIES,
 } from '../utils/checkinManager';
@@ -301,7 +303,11 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
       `🏅 ID / Dorsal Oficial: *${createdRunner.id}* (N° ${String(createdRunner.bibNumber).padStart(4, '0')})`,
       isCreatedRioja
         ? `🏃 Categoría: ${createdRunner.raceCategory || '5K Libre'}`
-        : `👕 Talla de Polo: ${createdRunner.tShirtSize || 'M'} | 🦃 Ticket Pavo: ${createdRunner.turkeyRaffleTicket || '-'}`,
+        : `${
+            isTarapotoNoShirtRunner(createdRunner)
+              ? '🎽 Modalidad: Sin Polo'
+              : `👕 Talla de Polo: ${createdRunner.tShirtSize || 'M'}`
+          } | 🦃 Ticket Pavo: ${createdRunner.turkeyRaffleTicket || '-'}`,
       `✅ Estado: Habilitado (Registro Oficial Organizador)`,
       `🎒 Verifica tu dorsal y credencial en *Mi Espacio* ingresando tu DNI en: ${url}`,
     ];
@@ -384,7 +390,9 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                   <span className="font-bold text-white block">
                     {isRiojaRunner(createdRunner)
                       ? `Santa Run Rioja 2026 (${createdRunner.raceCategory || '5K Libre'})`
-                      : `Santa Run Tarapoto 2026 (Polo talla ${createdRunner.tShirtSize || 'M'})`}
+                      : isTarapotoNoShirtRunner(createdRunner)
+                        ? 'Santa Run Tarapoto 2026 (Modalidad Sin Polo)'
+                        : `Santa Run Tarapoto 2026 (Polo talla ${createdRunner.tShirtSize || 'M'})`}
                   </span>
                   <span className="text-[10px] text-emerald-400 font-mono">
                     Kit + Dorsal + Mi Espacio activos
@@ -668,6 +676,7 @@ export const AdminManualAddModal: React.FC<AdminManualAddModalProps> = ({
                       onChange={(e) => setTShirtSize(e.target.value)}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-red-500"
                     >
+                      <option value={TARAPOTO_NO_SHIRT_VALUE}>Sin Polo (Sin prenda)</option>
                       <option value="Niños">Niños (Talla Infantil)</option>
                       <option value="XS">XS (Extra Small)</option>
                       <option value="S">S (Small)</option>

@@ -35,6 +35,9 @@ import {
   reserveNextSantaRunNumber,
   getPromoCodeConfig,
   applyDiscountPercent,
+  TARAPOTO_NO_SHIRT_VALUE,
+  TARAPOTO_WITH_SHIRT_PRICE,
+  TARAPOTO_NO_SHIRT_PRICE,
 } from '../utils/checkinManager';
 import {
   syncRunnerMediaViaAppsScript,
@@ -61,6 +64,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [whatsapp, setWhatsapp] = useState('');
   const [age, setAge] = useState<number | ''>('');
   const [gender, setGender] = useState<Gender>('Mixto');
+  const [includeShirt, setIncludeShirt] = useState(true);
   const [tShirtSize, setTShirtSize] = useState('M');
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
@@ -149,8 +153,8 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [submitStage, setSubmitStage] = useState<string>('Procesando Inscripción...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Base price: S/ 70.00 (15% OFF -> S/ 59.50 por atleta edición anterior o GO6K | 18% OFF -> S/ 57.40 con AnllyArce18%)
-  const regularPrice = 70.0;
+  // Base price: Con Polo S/ 70.00 | Sin Polo S/ 35.00 (descuentos 15% Ohana/GO6K o 18% AnllyArce18% aplican sobre la opción elegida)
+  const regularPrice = includeShirt ? TARAPOTO_WITH_SHIRT_PRICE : TARAPOTO_NO_SHIRT_PRICE;
   const promoConfig = getPromoCodeConfig(promoCode);
   const hasPromoDiscount = promoConfig !== null;
   const hasInvalidPromoCode = promoCode.trim().length > 0 && !hasPromoDiscount;
@@ -234,7 +238,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         documentNumber: documentNumber.trim(),
         whatsapp: whatsapp.trim(),
         age: Number(age) || 25,
-        tShirtSize,
+        tShirtSize: includeShirt ? tShirtSize : TARAPOTO_NO_SHIRT_VALUE,
         gender,
         email: email.trim(),
         department: 'San Martín',
@@ -349,6 +353,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
       setPersonalPhotoPreview(null);
       setPersonalPhotoFileName('');
       setPersonalPhotoSize('');
+      setIncludeShirt(true);
       setDisclaimerAccepted(false);
 
       if (onRegistrationSuccess) {
@@ -384,6 +389,68 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           </p>
         </div>
 
+        {/* Tarapoto Package Selector: Con Polo (S/ 70) vs Sin Polo (S/ 35) */}
+        <div className="mb-6 space-y-2.5">
+          <label className="block text-xs font-mono text-neutral-300 uppercase font-bold tracking-wider">
+            Elige tu Modalidad de Inscripción (Solo Santa Run Tarapoto) *
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch">
+            <button
+              type="button"
+              onClick={() => setIncludeShirt(true)}
+              className={`p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between cursor-pointer ${
+                includeShirt
+                  ? 'bg-red-950/45 border-red-500 shadow-lg shadow-red-600/20'
+                  : 'bg-neutral-950 border-neutral-800 hover:border-neutral-600'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-red-400 font-bold">
+                    Kit Completo
+                  </span>
+                  <h3 className="font-bebas text-2xl sm:text-3xl text-white uppercase leading-none mt-0.5">
+                    CON POLO OFICIAL
+                  </h3>
+                </div>
+                <span className="font-bebas text-3xl text-white tabular-nums whitespace-nowrap shrink-0">
+                  S/ 70.00
+                </span>
+              </div>
+              <p className="text-[11px] text-neutral-300 mt-2 leading-relaxed">
+                Incluye polo Dry-Fit oficial, medalla finisher, gorro de Santa, mochila, hidratación y ticket del Sorteo del Pavo.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIncludeShirt(false)}
+              className={`p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between cursor-pointer ${
+                !includeShirt
+                  ? 'bg-amber-950/35 border-amber-400 shadow-lg shadow-amber-500/15'
+                  : 'bg-neutral-950 border-neutral-800 hover:border-neutral-600'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">
+                    Opción Económica
+                  </span>
+                  <h3 className="font-bebas text-2xl sm:text-3xl text-white uppercase leading-none mt-0.5">
+                    SIN POLO
+                  </h3>
+                </div>
+                <span className="font-bebas text-3xl text-amber-400 tabular-nums whitespace-nowrap shrink-0">
+                  S/ 35.00
+                </span>
+              </div>
+              <p className="text-[11px] text-neutral-300 mt-2 leading-relaxed">
+                Incluye medalla finisher, gorro de Santa, mochila, hidratación y ticket del Sorteo del Pavo (no incluye polo).
+              </p>
+            </button>
+          </div>
+        </div>
+
         {/* Price & Discount Indicator */}
         <div className="mb-8 p-4 rounded-2xl bg-neutral-900/90 border border-red-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -391,7 +458,9 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <Gift className="w-6 h-6 text-amber-400" />
             </div>
             <div>
-              <span className="text-xs font-mono uppercase text-neutral-400 block font-bold">Inversión de Inscripción</span>
+              <span className="text-xs font-mono uppercase text-neutral-400 block font-bold">
+                Inversión · {includeShirt ? 'Con Polo Oficial' : 'Opción Sin Polo'}
+              </span>
               <div className="flex items-baseline gap-2">
                 <span className="font-bebas text-3xl sm:text-4xl text-white font-black">
                   S/ {finalPrice.toFixed(2)}
@@ -557,21 +626,34 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                 <label className="block text-xs font-mono text-neutral-300 uppercase mb-1.5 font-bold">
                   Talla de Polo Oficial *
                 </label>
-                <select
-                  name="tShirtSize"
-                  id="tShirtSize"
-                  value={tShirtSize}
-                  onChange={(e) => setTShirtSize(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition font-bold"
-                >
-                  <option value="Niños">Niños (Talla Infantil)</option>
-                  <option value="XS">XS (Extra Small)</option>
-                  <option value="S">S (Small)</option>
-                  <option value="M">M (Medium)</option>
-                  <option value="L">L (Large)</option>
-                  <option value="XL">XL (Extra Large)</option>
-                  <option value="XXL">XXL</option>
-                </select>
+                {includeShirt ? (
+                  <select
+                    name="tShirtSize"
+                    id="tShirtSize"
+                    value={tShirtSize}
+                    onChange={(e) => setTShirtSize(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition font-bold"
+                  >
+                    <option value="Niños">Niños (Talla Infantil)</option>
+                    <option value="XS">XS (Extra Small)</option>
+                    <option value="S">S (Small)</option>
+                    <option value="M">M (Medium)</option>
+                    <option value="L">L (Large)</option>
+                    <option value="XL">XL (Extra Large)</option>
+                    <option value="XXL">XXL</option>
+                  </select>
+                ) : (
+                  <div className="w-full px-4 py-3 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-300 text-sm font-mono font-bold flex items-center justify-between">
+                    <span>Sin Polo (S/ 35.00)</span>
+                    <button
+                      type="button"
+                      onClick={() => setIncludeShirt(true)}
+                      className="text-[11px] text-white underline hover:text-amber-200 cursor-pointer font-sans"
+                    >
+                      Cambiar
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

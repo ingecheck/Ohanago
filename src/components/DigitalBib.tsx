@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { RunnerRegistration } from '../types/race';
-import { isRiojaRunner } from '../utils/checkinManager';
+import { isRiojaRunner, isTarapotoNoShirtRunner } from '../utils/checkinManager';
 import {
   Printer,
   Share2,
@@ -135,7 +135,15 @@ export const DigitalBib: React.FC<DigitalBibProps> = ({
           ) : (
             registration.tShirtSize && (
               <div className="text-xs text-neutral-400 uppercase tracking-wider mt-0.5 font-medium">
-                Talla Polo Oficial: <strong className="text-white">{registration.tShirtSize}</strong>
+                {isTarapotoNoShirtRunner(registration) ? (
+                  <>
+                    Modalidad: <strong className="text-amber-300">Sin Polo</strong>
+                  </>
+                ) : (
+                  <>
+                    Talla Polo Oficial: <strong className="text-white">{registration.tShirtSize}</strong>
+                  </>
+                )}
               </div>
             )
           )}

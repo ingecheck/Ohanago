@@ -20,6 +20,9 @@ import {
   getPromoDiscountPercent,
   applyDiscountPercent,
   getRunnerBillableAmount,
+  isTarapotoNoShirtRunner,
+  getTarapotoBasePrice,
+  TARAPOTO_NO_SHIRT_VALUE,
   isManualOrganizerRunner,
   RiojaOfficialCategory,
   RIOJA_CATEGORIES,
@@ -129,6 +132,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCheckin, setFilterCheckin] = useState<'all' | 'confirmed' | 'pending'>('all');
   const [filterPayment, setFilterPayment] = useState<'all' | 'verified' | 'pending'>('all');
+  const [filterShirt, setFilterShirt] = useState<'all' | 'with-shirt' | 'no-shirt'>('all');
   const [filterEdition, setFilterEdition] = useState<
     'all' | 'santa-run-2026' | 'santa-run-rioja-2026' | 'halloween-5k-2026'
   >(initialEdition);
@@ -137,6 +141,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     setFilterEdition(initialEdition);
   }, [initialEdition]);
+
+  useEffect(() => {
+    if (filterEdition !== 'santa-run-2026') {
+      setFilterShirt('all');
+    }
+  }, [filterEdition]);
 
   // Modals
   const [showManualAddModal, setShowManualAddModal] = useState(false);
@@ -252,7 +262,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             promoConfig?.discountPercent ?? 0
           )
         : applyDiscountPercent(
-            70.0,
+            getTarapotoBasePrice({ edition: editingRunner.edition, tShirtSize: newTShirtSize }),
             Math.max(keepsOhanaDiscount ? 15 : 0, promoConfig?.discountPercent ?? 0)
           );
 
@@ -1185,6 +1195,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const isViewingRioja = filterEdition === 'santa-run-rioja-2026';
   const isViewingHalloween = filterEdition === 'halloween-5k-2026';
   const santaTotalCount = activeEditionRunners.length;
+  const tarapotoNoShirtCount = tarapotoRegistrations.filter((r) => isTarapotoNoShirtRunner(r)).length;
+  const tarapotoWithShirtCount = tarapotoRegistrations.length - tarapotoNoShirtCount;
   const santaKitsConfirmed = activeEditionRunners.filter((r) => r.confirmedAtStart).length;
   const santaKitsPending = santaTotalCount - santaKitsConfirmed;
   const santaPaymentsVerified = activeEditionRunners.filter((r) => r.paymentStatus === 'Verificado').length;
@@ -1216,6 +1228,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       r.id.toLowerCase().includes(query) ||
       (r.city && r.city.toLowerCase().includes(query)) ||
       (r.raceCategory && r.raceCategory.toLowerCase().includes(query)) ||
+      (r.tShirtSize && r.tShirtSize.toLowerCase().includes(query)) ||
       (r.promoCode && r.promoCode.toLowerCase().includes(query)) ||
       (r.department && r.department.toLowerCase().includes(query));
 
@@ -1232,6 +1245,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       (filterPayment === 'verified' && isVerified) ||
       (filterPayment === 'pending' && !isVerified);
 
+    // Tarapoto shirt option filter (Con Polo vs Sin Polo)
+    const isNoShirt = isTarapotoNoShirtRunner(r);
+    const matchShirt =
+      filterEdition !== 'santa-run-2026' ||
+      filterShirt === 'all' ||
+      (filterShirt === 'no-shirt' && isNoShirt) ||
+      (filterShirt === 'with-shirt' && !isNoShirt);
+
     // Edition filter (Tarapoto 2026 vs Rioja 2026 vs Halloween Archive)
     const matchEdition =
       filterEdition === 'all' ||
@@ -1239,7 +1260,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       (filterEdition === 'santa-run-rioja-2026' && isRiojaRunner(r)) ||
       (filterEdition === 'halloween-5k-2026' && !isCloudSantaRunner(r));
 
-    return matchSearch && matchCheckin && matchPayment && matchEdition;
+    return matchSearch && matchCheckin && matchPayment && matchShirt && matchEdition;
   });
 
   // Sort registrations so active Santa Run entries appear first, newest on top
@@ -1547,7 +1568,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   ? 'Sede activa: Rioja · Dom 20 Dic · Infantes 500m, Kids Junior 1K, Kids Élite 2K (S/ 25) & 5K Libre (S/ 35)'
                   : isViewingHalloween
                     ? 'Archivo histórico Halloween 5K'
-                    : 'Sede activa: Tarapoto · Sáb 19 Dic · 6K (S/ 70 / S/ 59.50)'}
+                    : 'Sede activa: Tarapoto · Sáb 19 Dic · 6K (Con Polo S/ 70 · Sin Polo S/ 35)'}
               </div>
             </div>
 
@@ -1582,7 +1603,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {santaTotalCount}
                   </span>
                   <span className="text-[11px] text-neutral-400">
-                    {isViewingRioja ? 'inscritos (S/ 25 · S/ 35)' : isViewingHalloween ? 'registros' : 'inscritos (S/ 70)'}
+                    {isViewingRioja ? 'inscritos (S/ 25 · S/ 35)' : isViewingHalloween ? 'registros' : 'inscritos (S/ 35 · S/ 70)'}
                   </span>
                 </div>
                 <div className="text-[10px] text-neutral-400 mt-1 flex items-center justify-between border-t border-neutral-800 pt-1">
@@ -1591,6 +1612,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {santaKitsConfirmed} / {santaTotalCount} ({santaKitsPending} pend.)
                   </span>
                 </div>
+                {!isViewingRioja && !isViewingHalloween && (
+                  <div className="text-[10px] text-neutral-400 mt-1 flex items-center justify-between border-t border-neutral-800/70 pt-1 font-mono">
+                    <span>
+                      Con Polo: <strong className="text-white">{tarapotoWithShirtCount}</strong>
+                    </span>
+                    <span>
+                      Sin Polo: <strong className="text-amber-300">{tarapotoNoShirtCount}</strong>
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Pagos Yape (Verificación Manual) */}
@@ -2094,6 +2125,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <span>⏳ No Verificados ({santaPaymentsPending})</span>
                     </button>
                   </div>
+
+                  {/* Tarapoto Shirt Modality Filter (Con Polo vs Sin Polo) */}
+                  {filterEdition === 'santa-run-2026' && (
+                    <div className="flex items-center bg-neutral-950 p-1 rounded-xl border border-neutral-800">
+                      <button
+                        type="button"
+                        onClick={() => setFilterShirt('all')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                          filterShirt === 'all'
+                            ? 'bg-neutral-800 text-white font-bold'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        Polo: Todos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFilterShirt('with-shirt')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                          filterShirt === 'with-shirt'
+                            ? 'bg-red-950 border border-red-500/60 text-red-200 shadow-sm'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        Con Polo ({tarapotoWithShirtCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFilterShirt('no-shirt')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                          filterShirt === 'no-shirt'
+                            ? 'bg-amber-950 border border-amber-400/70 text-amber-300 shadow-sm'
+                            : 'text-neutral-400 hover:text-amber-300'
+                        }`}
+                      >
+                        Sin Polo ({tarapotoNoShirtCount})
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2241,9 +2311,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </>
                             ) : (
                               <>
-                                <span className="px-2 py-0.5 rounded bg-neutral-800 text-white font-mono font-bold text-xs border border-neutral-700">
-                                  Polo: {runner.tShirtSize || 'M'}
-                                </span>
+                                {isTarapotoNoShirtRunner(runner) ? (
+                                  <span
+                                    className="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 font-mono font-black text-xs border border-amber-400/70 uppercase"
+                                    title="Inscripción Sin Polo (no incluye prenda oficial)"
+                                  >
+                                    SIN POLO
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded bg-neutral-800 text-white font-mono font-bold text-xs border border-neutral-600">
+                                    {runnerIsTarapoto ? `CON POLO · ${runner.tShirtSize || 'M'}` : `Polo: ${runner.tShirtSize || 'M'}`}
+                                  </span>
+                                )}
                                 {runnerIsTarapoto && (
                                   <span className="text-[10px] text-red-300 bg-red-950/80 px-1.5 py-0.5 rounded border border-red-500/40">
                                     + Gorra + Mochila
@@ -2488,6 +2567,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {scannedRunnerModal.documentNumber}
                 </span>
               </div>
+              {isTarapotoRunner(scannedRunnerModal) && (
+                <div className="col-span-2 pt-2 border-t border-neutral-800 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase font-bold text-neutral-400">
+                    Kit Tarapoto (Polo):
+                  </span>
+                  {isTarapotoNoShirtRunner(scannedRunnerModal) ? (
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-950/90 border border-amber-400/70 text-amber-300 font-mono font-black text-xs uppercase">
+                      SIN POLO · No entregar prenda
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/60 text-emerald-300 font-mono font-black text-xs uppercase">
+                      CON POLO · Talla {scannedRunnerModal.tShirtSize || 'M'}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Single Prominent Action: Confirm Kit Delivery */}
@@ -2849,6 +2944,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onChange={(e) => setEditTShirtSizeValue(e.target.value)}
                       className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-red-500"
                     >
+                      <option value={TARAPOTO_NO_SHIRT_VALUE}>Sin Polo (S/ 35)</option>
                       <option value="Niños">Niños (Talla Infantil)</option>
                       <option value="XS">XS (Extra Small)</option>
                       <option value="S">S</option>
@@ -2932,8 +3028,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {viewingVoucherRunner.firstName} {viewingVoucherRunner.lastName}
                 </h4>
                 <p className="text-xs text-neutral-400">
-                  DNI: <strong className="text-white font-mono">{viewingVoucherRunner.documentNumber}</strong> • ID: <strong className="text-red-400 font-mono">{viewingVoucherRunner.id}</strong> • Monto: <strong className="text-amber-400 font-mono">{isManualOrganizerRunner(viewingVoucherRunner) ? 'Sin costo (Manual)' : `S/ ${Number(viewingVoucherRunner.amountPaid || 70).toFixed(2)}`}</strong>
+                  DNI: <strong className="text-white font-mono">{viewingVoucherRunner.documentNumber}</strong> • ID: <strong className="text-red-400 font-mono">{viewingVoucherRunner.id}</strong> • Monto: <strong className="text-amber-400 font-mono">{isManualOrganizerRunner(viewingVoucherRunner) ? 'Sin costo (Manual)' : `S/ ${getRunnerBillableAmount(viewingVoucherRunner).toFixed(2)}`}</strong>
                 </p>
+                {isTarapotoRunner(viewingVoucherRunner) && (
+                  <p className="text-[11px] font-mono mt-1">
+                    Modalidad Tarapoto:{' '}
+                    {isTarapotoNoShirtRunner(viewingVoucherRunner) ? (
+                      <span className="px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400/70 text-amber-300 font-black uppercase">
+                        SIN POLO
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded bg-neutral-800 border border-neutral-600 text-white font-bold uppercase">
+                        CON POLO · Talla {viewingVoucherRunner.tShirtSize || 'M'}
+                      </span>
+                    )}
+                  </p>
+                )}
                 {viewingVoucherRunner.promoCode && (
                   <p className="text-[11px] text-violet-300 font-mono mt-0.5">
                     Código Promocional: <strong className="text-white">{viewingVoucherRunner.promoCode}</strong>
@@ -3095,7 +3205,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
               </div>
               <p className="text-xs text-neutral-400">
-                Archivo exclusivo de Tarapoto con IDs `SR-2026`, tallas de polo, montos (S/ 70 / S/ 59.50), ticket del pavo, pagos y kits.
+                Archivo exclusivo de Tarapoto con IDs `SR-2026`, tallas de polo / Sin Polo, montos (S/ 70 / S/ 35 y descuentos), ticket del pavo, pagos y kits.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

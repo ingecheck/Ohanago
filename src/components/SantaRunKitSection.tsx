@@ -127,24 +127,35 @@ export const SantaRunKitSection: React.FC<SantaRunKitSectionProps> = ({ onRegist
           <div className="p-6 rounded-3xl bg-neutral-900/90 border-2 border-red-600/50 relative overflow-hidden shadow-2xl">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
               
-              <div className="space-y-2 text-center sm:text-left">
+              <div className="space-y-2.5 text-center sm:text-left">
                 <span className="text-xs font-mono uppercase text-neutral-400 tracking-wider">
-                  Tarifa Oficial de Inscripción
+                  Tarifas Oficiales de Inscripción · Tarapoto
                 </span>
-                <div className="flex items-baseline justify-center sm:justify-start gap-3">
-                  <span className="font-bebas text-5xl sm:text-6xl text-white font-black leading-none">
-                    S/ 70.00
-                  </span>
-                  <span className="text-xs text-neutral-400 font-mono">
-                    Kit Completo + Pase Oficial
-                  </span>
+                <div className="flex flex-wrap items-baseline justify-center sm:justify-start gap-x-5 gap-y-2">
+                  <div>
+                    <span className="font-bebas text-5xl sm:text-6xl text-white font-black leading-none">
+                      S/ 70.00
+                    </span>
+                    <span className="block text-[11px] text-neutral-400 font-mono">
+                      Con Polo Oficial
+                    </span>
+                  </div>
+                  <span className="text-neutral-600 font-bebas text-3xl hidden sm:inline">/</span>
+                  <div>
+                    <span className="font-bebas text-5xl sm:text-6xl text-amber-400 font-black leading-none">
+                      S/ 35.00
+                    </span>
+                    <span className="block text-[11px] text-amber-300 font-mono font-bold">
+                      Opción Sin Polo
+                    </span>
+                  </div>
                 </div>
 
                 {/* 15% discount badge */}
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-red-950 border border-red-500/40 text-xs font-mono text-red-300">
                   <Percent className="w-3.5 h-3.5 text-red-400" />
                   <span>
-                    <strong>15% OFF (S/ 59.50)</strong> para inscritos de ediciones anteriores
+                    <strong>15% OFF (S/ 59.50 con polo)</strong> para inscritos de ediciones anteriores
                   </span>
                 </div>
               </div>

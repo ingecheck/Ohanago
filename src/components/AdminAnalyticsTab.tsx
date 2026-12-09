@@ -4,6 +4,7 @@ import { AnalyticsSummary } from '../utils/analytics';
 import {
   isRiojaRunner,
   isTarapotoRunner,
+  isTarapotoNoShirtRunner,
   isManualOrganizerRunner,
   RIOJA_CATEGORIES,
   getRunnerBillableAmount,
@@ -112,14 +113,30 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
     (r) => !!(r.driveVoucherFileId || r.driveVoucherUrl || r.voucherUrl || r.paymentProofImage)
   ).length;
 
-  // T-Shirt size distribution (Tarapoto)
+  // T-Shirt size distribution (Tarapoto — excludes "Sin Polo" runners from shirt production)
+  const noShirtRunnersCount = useMemo(
+    () => santaRunners.filter((r) => isTarapotoNoShirtRunner(r)).length,
+    [santaRunners]
+  );
+  const noShirtVerifiedCount = useMemo(
+    () =>
+      santaRunners.filter(
+        (r) => isTarapotoNoShirtRunner(r) && r.paymentStatus === 'Verificado'
+      ).length,
+    [santaRunners]
+  );
+  const totalPolosToProduce = Math.max(0, totalRunners - noShirtRunnersCount);
+
   const shirtBreakdown = useMemo(() => {
     return SHIRT_SIZES.map((size) => {
       const matching = santaRunners.filter(
-        (r) => (r.tShirtSize || 'M').trim().toUpperCase() === size.toUpperCase()
+        (r) =>
+          !isTarapotoNoShirtRunner(r) &&
+          (r.tShirtSize || 'M').trim().toUpperCase() === size.toUpperCase()
       );
       const verifiedInSize = matching.filter((r) => r.paymentStatus === 'Verificado').length;
-      const pct = totalRunners > 0 ? Math.round((matching.length / totalRunners) * 100) : 0;
+      const pct =
+        totalPolosToProduce > 0 ? Math.round((matching.length / totalPolosToProduce) * 100) : 0;
       return {
         size,
         total: matching.length,
@@ -127,7 +144,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
         pct,
       };
     });
-  }, [santaRunners, totalRunners]);
+  }, [santaRunners, totalPolosToProduce]);
 
   // Category distribution (Rioja: all 4 official categories)
   const riojaCategoryBreakdown = useMemo(() => {
@@ -585,7 +602,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                   </p>
                 </div>
                 <span className="text-xs font-mono font-bold text-neutral-300 bg-neutral-950 border border-neutral-800 px-3 py-1 rounded-xl tabular-nums">
-                  Total: {totalRunners}
+                  Polos: {totalPolosToProduce}
                 </span>
               </div>
 
@@ -618,6 +635,26 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                     </div>
                   </div>
                 ))}
+
+                {/* Separate Sin Polo counter */}
+                <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="min-w-[3.75rem] px-2 text-center py-0.5 rounded-lg bg-amber-950/70 border border-amber-500/40 font-mono font-black text-amber-300">
+                      Sin Polo
+                    </span>
+                    <span className="text-neutral-300 font-semibold tabular-nums">
+                      {noShirtRunnersCount} {noShirtRunnersCount === 1 ? 'inscrito' : 'inscritos'} (S/ 35.00)
+                    </span>
+                    {noShirtRunnersCount > 0 && (
+                      <span className="text-[11px] text-emerald-400 font-mono tabular-nums">
+                        ({noShirtVerifiedCount} verif.)
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-mono text-amber-300 font-bold tabular-nums">
+                    No requiere polo
+                  </span>
+                </div>
               </div>
 
               <div className="pt-2 border-t border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-400">
@@ -888,7 +925,13 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({
                               </>
                             ) : (
                               <>
-                                Polo: <strong className="text-white">{runner.tShirtSize || 'M'}</strong>
+                                {isTarapotoNoShirtRunner(runner) ? (
+                                  <strong className="text-amber-300">Sin Polo</strong>
+                                ) : (
+                                  <>
+                                    Polo: <strong className="text-white">{runner.tShirtSize || 'M'}</strong>
+                                  </>
+                                )}
                               </>
                             )}
                           </div>

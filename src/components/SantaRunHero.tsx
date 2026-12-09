@@ -223,7 +223,7 @@ export const SantaRunHero: React.FC<SantaRunHeroProps> = ({
                 onClick={onRegisterClick}
                 className="px-8 py-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bebas text-2xl uppercase tracking-wider transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-xl shadow-red-600/30 font-black cursor-pointer flex items-center gap-2"
               >
-                <span>Inscríbete Ahora (S/ 70.00)</span>
+                <span>Inscríbete Ahora (S/ 35 · S/ 70)</span>
                 <ArrowRight className="w-5 h-5" />
               </button>
 

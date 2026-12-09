@@ -154,14 +154,14 @@ export const OhanaHubLanding: React.FC<OhanaHubLandingProps> = ({
                         Alianza estratégica: <span className="text-white font-bold">Master Ulala</span>
                       </p>
                       <span className="text-xs font-mono font-bold text-amber-400 bg-neutral-950 border border-white/15 px-2.5 py-1 rounded-lg tabular-nums whitespace-nowrap shrink-0">
-                        S/ 70.00
+                        S/ 35 · S/ 70
                       </span>
                     </div>
                     <h2 className="font-bebas text-4xl sm:text-5xl text-white uppercase tracking-wide mt-1.5 leading-none">
                       SANTA RUN <span className="text-red-500">TARAPOTO</span> 2026
                     </h2>
                     <p className="text-sm text-neutral-300 mt-2 leading-relaxed">
-                      Carrera navideña nocturna de 6K con polo oficial Dry-Fit, gorra de Santa, mochila, medalla finisher, hidratación y gran sorteo de un pavo navideño.
+                      Carrera navideña nocturna de 6K con opción <strong className="text-white">Con Polo (S/ 70.00)</strong> o <strong className="text-amber-300">Sin Polo (S/ 35.00)</strong>, gorra de Santa, mochila, medalla finisher, hidratación y gran sorteo de un pavo navideño.
                     </p>
                   </div>
 

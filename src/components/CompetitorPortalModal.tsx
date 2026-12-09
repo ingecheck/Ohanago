@@ -32,6 +32,7 @@ import {
   processStartCheckinSafe,
   isRiojaRunner,
   isTarapotoRunner,
+  isTarapotoNoShirtRunner,
   isManualOrganizerRunner,
 } from '../utils/checkinManager';
 import { DigitalBib } from './DigitalBib';
@@ -633,9 +634,13 @@ export const CompetitorPortalModal: React.FC<CompetitorPortalModalProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-neutral-950 border border-neutral-800/80">
-                  <span className="text-neutral-500 block uppercase font-bold text-[10px]">Polo Dry-Fit Talla</span>
+                  <span className="text-neutral-500 block uppercase font-bold text-[10px]">
+                    {isTarapotoNoShirtRunner(competitor) ? 'Modalidad Kit' : 'Polo Dry-Fit Talla'}
+                  </span>
                   <span className="text-white font-bold text-sm block mt-0.5">
-                    Talla {competitor.tShirtSize || 'M'} + Gorra Navideña + Mochila
+                    {isTarapotoNoShirtRunner(competitor)
+                      ? 'Sin Polo + Gorra Navideña + Mochila'
+                      : `Talla ${competitor.tShirtSize || 'M'} + Gorra Navideña + Mochila`}
                   </span>
                   <span className="text-[10px] text-neutral-400">Kit Navideño Oficial</span>
                 </div>
