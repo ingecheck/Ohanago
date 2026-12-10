@@ -159,9 +159,15 @@ export interface PromoCodeConfig {
   appliesToRioja: boolean;
 }
 
-export const OFFICIAL_PROMO_CODE = 'GO6K';
+export const PROMO_CODES_ENABLED = false;
 
-export const OFFICIAL_PROMO_CODES: readonly PromoCodeConfig[] = [
+export const OFFICIAL_PROMO_CODE = '';
+
+// Códigos promocionales desactivados para nuevas inscripciones
+export const OFFICIAL_PROMO_CODES: readonly PromoCodeConfig[] = [] as const;
+
+// Historial solo para leer/conservar registros previos que usaron código antes del cierre
+const LEGACY_PROMO_CODES: readonly PromoCodeConfig[] = [
   {
     code: 'GO6K',
     discountPercent: 15,
@@ -177,9 +183,20 @@ export const OFFICIAL_PROMO_CODES: readonly PromoCodeConfig[] = [
 ] as const;
 
 export function getPromoCodeConfig(code?: string | null): PromoCodeConfig | null {
+  if (!PROMO_CODES_ENABLED) return null;
   const normalized = String(code || '').trim().toUpperCase();
   if (!normalized) return null;
   return OFFICIAL_PROMO_CODES.find((p) => p.code.toUpperCase() === normalized) || null;
+}
+
+export function getHistoricalPromoCodeConfig(code?: string | null): PromoCodeConfig | null {
+  const normalized = String(code || '').trim().toUpperCase();
+  if (!normalized) return null;
+  return (
+    OFFICIAL_PROMO_CODES.find((p) => p.code.toUpperCase() === normalized) ||
+    LEGACY_PROMO_CODES.find((p) => p.code.toUpperCase() === normalized) ||
+    null
+  );
 }
 
 export function normalizePromoCode(code?: string | null): string | undefined {
@@ -187,11 +204,11 @@ export function normalizePromoCode(code?: string | null): string | undefined {
 }
 
 export function isValidPromoCode(code?: string | null): boolean {
-  return getPromoCodeConfig(code) !== null;
+  return getHistoricalPromoCodeConfig(code) !== null;
 }
 
 export function getPromoDiscountPercent(code?: string | null): number {
-  return getPromoCodeConfig(code)?.discountPercent ?? 0;
+  return getHistoricalPromoCodeConfig(code)?.discountPercent ?? 0;
 }
 
 export function applyDiscountPercent(basePrice: number, discountPercent: number): number {
@@ -327,7 +344,7 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
   const cleanTShirt = sanitizeTextOnlyField(runner.tShirtSize);
   const cleanCategory = sanitizeTextOnlyField(runner.raceCategory);
   const rawPromo = sanitizeTextOnlyField(runner.promoCode);
-  const promoConfig = !isManual ? getPromoCodeConfig(rawPromo) : null;
+  const promoConfig = !isManual ? getHistoricalPromoCodeConfig(rawPromo) : null;
   const hasValidPromo = promoConfig !== null;
   const canonicalPromo = promoConfig?.code;
   const promoDiscountPct = promoConfig?.discountPercent ?? 0;

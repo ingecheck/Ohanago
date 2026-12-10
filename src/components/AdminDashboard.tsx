@@ -14,9 +14,8 @@ import {
   isRiojaRunner,
   isTarapotoRunner,
   isCloudSantaRunner,
-  OFFICIAL_PROMO_CODE,
   isValidPromoCode,
-  getPromoCodeConfig,
+  getHistoricalPromoCodeConfig,
   getPromoDiscountPercent,
   applyDiscountPercent,
   getRunnerBillableAmount,
@@ -204,7 +203,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editAgeValue, setEditAgeValue] = useState('');
   const [editTShirtSizeValue, setEditTShirtSizeValue] = useState('M');
   const [editRaceCategoryValue, setEditRaceCategoryValue] = useState<RiojaOfficialCategory>('5K Libre');
-  const [editPaymentRefValue, setEditPaymentRefValue] = useState('');
   const [editPaymentStatusValue, setEditPaymentStatusValue] = useState<PaymentStatus>('No Verificado');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
@@ -217,14 +215,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEditAgeValue(runner.age ? String(runner.age) : '');
     setEditTShirtSizeValue(runner.tShirtSize || 'M');
     setEditRaceCategoryValue(normalizeRiojaCategory(runner.raceCategory));
-    const existingPromo =
-      runner.promoCode ||
-      (runner.paymentReference &&
-      !/^YAPE-/i.test(runner.paymentReference) &&
-      runner.paymentReference !== 'Yape Directo'
-        ? runner.paymentReference
-        : '');
-    setEditPaymentRefValue(existingPromo);
     setEditPaymentStatusValue(runner.paymentStatus || 'No Verificado');
   };
 
@@ -244,26 +234,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const newAge = Number(editAgeValue) || editingRunner.age || (editingIsRioja ? defaultRiojaAge : 25);
     const newTShirtSize = editingIsRioja ? undefined : (editTShirtSizeValue || 'M');
     const newRaceCategory = editingIsRioja ? editRaceCategoryValue : editingRunner.raceCategory;
-    const promoConfig = !editingIsManual ? getPromoCodeConfig(editPaymentRefValue) : null;
-    const validNewPromo = promoConfig !== null;
-    const newPromoCode = promoConfig ? promoConfig.code : '';
-    const hadValidPromoCode = isValidPromoCode(editingRunner.promoCode);
+    const existingPromoConfig = !editingIsManual
+      ? getHistoricalPromoCodeConfig(editingRunner.promoCode)
+      : null;
+    const preservedPromoCode = existingPromoConfig ? existingPromoConfig.code : '';
+    const hadValidPromoCode = existingPromoConfig !== null;
     const keepsOhanaDiscount = Boolean(editingRunner.hasPreviousDiscount) && !hadValidPromoCode;
     const newHasDiscount = editingIsManual
       ? false
       : editingIsRioja
-        ? validNewPromo
-        : validNewPromo || keepsOhanaDiscount;
+        ? hadValidPromoCode
+        : hadValidPromoCode || keepsOhanaDiscount;
     const newAmountPaid = editingIsManual
       ? 0
       : editingIsRioja
         ? applyDiscountPercent(
             getRiojaCategoryPrice(editRaceCategoryValue),
-            promoConfig?.discountPercent ?? 0
+            existingPromoConfig?.discountPercent ?? 0
           )
         : applyDiscountPercent(
             getTarapotoBasePrice({ edition: editingRunner.edition, tShirtSize: newTShirtSize }),
-            Math.max(keepsOhanaDiscount ? 15 : 0, promoConfig?.discountPercent ?? 0)
+            Math.max(keepsOhanaDiscount ? 15 : 0, existingPromoConfig?.discountPercent ?? 0)
           );
 
     const updatedRunner: RunnerRegistration = {
@@ -276,10 +267,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       tShirtSize: newTShirtSize,
       raceCategory: newRaceCategory,
       ...(editingIsManual ? { isManualEntry: true } : {}),
-      promoCode: newPromoCode || undefined,
+      promoCode: preservedPromoCode || undefined,
       hasPreviousDiscount: newHasDiscount,
       amountPaid: newAmountPaid,
-      paymentReference: editingIsManual ? 'Registro Manual Organizador' : newPromoCode || 'Yape Directo',
+      paymentReference: editingIsManual ? 'Registro Manual Organizador' : preservedPromoCode || 'Yape Directo',
       paymentStatus: editPaymentStatusValue,
     };
 
@@ -308,10 +299,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           age: newAge,
           tShirtSize: newTShirtSize,
           raceCategory: newRaceCategory,
-          promoCode: newPromoCode,
+          promoCode: preservedPromoCode,
           hasPreviousDiscount: newHasDiscount,
           amountPaid: newAmountPaid,
-          paymentReference: newPromoCode || 'Yape Directo',
+          paymentReference: editingIsManual ? 'Registro Manual Organizador' : preservedPromoCode || 'Yape Directo',
           paymentStatus: editPaymentStatusValue,
         }),
       }).catch(() => {});
@@ -2971,21 +2962,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1 flex items-center justify-between gap-2">
-                  <span>Código Promocional</span>
-                  <span className="text-[10px] text-amber-400 font-mono normal-case">
-                    Válidos: {OFFICIAL_PROMO_CODE} (15%) · AnllyArce18% (18%)
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  value={editPaymentRefValue}
-                  onChange={(e) => setEditPaymentRefValue(e.target.value)}
-                  placeholder="GO6K o AnllyArce18%"
-                  className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-red-500"
-                />
-              </div>
+              {editingRunner.promoCode && (
+                <div className="px-3.5 py-2.5 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-neutral-300 flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-neutral-400">Código histórico registrado:</span>
+                  <span className="font-mono font-bold text-violet-300">{editingRunner.promoCode}</span>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-neutral-800">
                 <button

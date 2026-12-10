@@ -33,7 +33,6 @@ import {
   fetchRegistrationsFirestore,
   mergeRegistrationsLists,
   reserveNextSantaRunNumber,
-  getPromoCodeConfig,
   applyDiscountPercent,
   TARAPOTO_NO_SHIRT_VALUE,
   TARAPOTO_WITH_SHIRT_PRICE,
@@ -69,7 +68,6 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Yape');
-  const [promoCode, setPromoCode] = useState('');
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   // Voucher upload states (100% Optional)
@@ -153,15 +151,9 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
   const [submitStage, setSubmitStage] = useState<string>('Procesando Inscripción...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Base price: Con Polo S/ 70.00 | Sin Polo S/ 35.00 (descuentos 15% Ohana/GO6K o 18% AnllyArce18% aplican sobre la opción elegida)
+  // Base price: Con Polo S/ 70.00 | Sin Polo S/ 35.00 (15% descuento automático Ohana Go por DNI si aplica)
   const regularPrice = includeShirt ? TARAPOTO_WITH_SHIRT_PRICE : TARAPOTO_NO_SHIRT_PRICE;
-  const promoConfig = getPromoCodeConfig(promoCode);
-  const hasPromoDiscount = promoConfig !== null;
-  const hasInvalidPromoCode = promoCode.trim().length > 0 && !hasPromoDiscount;
-  const appliedDiscountPercent = Math.max(
-    hasPreviousDiscount ? 15 : 0,
-    promoConfig?.discountPercent ?? 0
-  );
+  const appliedDiscountPercent = hasPreviousDiscount ? 15 : 0;
   const hasAnyDiscount = appliedDiscountPercent > 0;
   const finalPrice = applyDiscountPercent(regularPrice, appliedDiscountPercent);
 
@@ -249,8 +241,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         emergencyContactPhone: emergencyContactPhone.trim(),
         willWearCostume: false,
         paymentMethod: 'Yape',
-        promoCode: promoConfig ? promoConfig.code : undefined,
-        paymentReference: promoConfig ? promoConfig.code : 'Yape Directo',
+        paymentReference: 'Yape Directo',
         amountPaid: finalPrice,
         hasPreviousDiscount: hasAnyDiscount,
         paymentStatus: 'No Verificado',
@@ -346,7 +337,6 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
       setEmail('');
       setWhatsapp('');
       setAge('');
-      setPromoCode('');
       setVoucherPreview(null);
       setVoucherFileName('');
       setVoucherFileSize('');
@@ -479,16 +469,12 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <Percent className="w-4 h-4 text-amber-400 shrink-0" />
               <span>
                 <strong>¡{appliedDiscountPercent}% de descuento aplicado!</strong>{' '}
-                {promoConfig && !hasPreviousDiscount
-                  ? `Código promocional: ${promoConfig.code}`
-                  : promoConfig && hasPreviousDiscount
-                    ? `Atleta Ohana Go + Código ${promoConfig.code}`
-                    : 'Reconocido como atleta Ohana Go'}
+                Reconocido como atleta Ohana Go
               </span>
             </div>
           ) : (
             <div className="text-xs text-neutral-400 font-mono text-center sm:text-right">
-              <span>¿Corriste en Halloween o tienes código promocional? Ingresa tu DNI o código abajo para activar tu descuento</span>
+              <span>¿Corriste en Halloween 5K? Ingresa tu DNI abajo para activar tu 15% de descuento automático</span>
             </div>
           )}
         </div>
@@ -786,77 +772,26 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-mono text-neutral-300 uppercase mb-1.5 font-bold">
-                  Método Utilizado
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value="Yape"
-                    readOnly
-                    disabled
-                    className="w-full px-4 py-3 rounded-xl bg-neutral-950 border border-neutral-700 text-white font-mono font-bold text-sm cursor-not-allowed select-none shadow-inner"
-                  />
-                  <div className="absolute right-3.5 top-3 flex items-center gap-1.5 text-emerald-400 text-xs font-bold font-mono">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>Yape</span>
-                  </div>
-                </div>
-                <span className="text-[10px] text-neutral-400 mt-1 block font-sans">
-                  El pago oficial es solo por Yape al <strong>963 408 328</strong> a nombre de <strong>GISELA SANTA CRUZ</strong>.
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-neutral-300 uppercase mb-1.5 font-bold flex items-center justify-between">
-                  <span>Código Promocional</span>
-                  <span
-                    className={`text-[10px] font-mono font-bold ${
-                      hasPromoDiscount
-                        ? 'text-emerald-400'
-                        : hasInvalidPromoCode
-                          ? 'text-red-400'
-                          : 'text-amber-400'
-                    }`}
-                  >
-                    {promoConfig
-                      ? `✓ ${promoConfig.discountPercent}% OFF Aplicado`
-                      : hasInvalidPromoCode
-                        ? 'Código no válido'
-                        : 'Opcional (Descuento)'}
-                  </span>
-                </label>
+            <div>
+              <label className="block text-xs font-mono text-neutral-300 uppercase mb-1.5 font-bold">
+                Método Utilizado
+              </label>
+              <div className="relative">
                 <input
                   type="text"
-                  name="promoCode"
-                  id="promoCode"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value)}
-                  placeholder="Ingresa tu código promocional"
-                  className={`w-full px-4 py-3 rounded-xl bg-neutral-900 border text-white placeholder-neutral-500 font-mono text-sm focus:outline-none transition ${
-                    hasPromoDiscount
-                      ? 'border-emerald-400 focus:ring-2 focus:ring-emerald-400/20'
-                      : hasInvalidPromoCode
-                        ? 'border-red-500/80 focus:ring-2 focus:ring-red-500/20'
-                        : 'border-neutral-800 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                  }`}
+                  value="Yape"
+                  readOnly
+                  disabled
+                  className="w-full px-4 py-3 rounded-xl bg-neutral-950 border border-neutral-700 text-white font-mono font-bold text-sm cursor-not-allowed select-none shadow-inner"
                 />
-                <span className="text-[10px] text-neutral-400 mt-1 block font-sans">
-                  {promoConfig ? (
-                    <span className="text-emerald-300 font-semibold">
-                      ✓ Código {promoConfig.code} válido — Descuento {promoConfig.discountPercent}% aplicado (Pagarás S/ {finalPrice.toFixed(2)} aunque no hayas corrido en Halloween).
-                    </span>
-                  ) : hasInvalidPromoCode ? (
-                    <span className="text-red-400 font-semibold">
-                      El código ingresado no es válido. Verifica tu código para activar tu descuento.
-                    </span>
-                  ) : (
-                    'Si tienes un código promocional oficial, ingrésalo aquí para activar tu descuento aunque sea tu primera carrera.'
-                  )}
-                </span>
+                <div className="absolute right-3.5 top-3 flex items-center gap-1.5 text-emerald-400 text-xs font-bold font-mono">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>Yape</span>
+                </div>
               </div>
+              <span className="text-[10px] text-neutral-400 mt-1 block font-sans">
+                El pago oficial es solo por Yape al <strong>963 408 328</strong> a nombre de <strong>GISELA SANTA CRUZ</strong>.
+              </span>
             </div>
 
             {/* Upload Voucher / Constancia de Pago (100% Opcional) */}

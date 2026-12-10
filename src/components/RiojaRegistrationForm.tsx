@@ -21,8 +21,6 @@ import {
   fetchRegistrationsFirestore,
   mergeRegistrationsLists,
   reserveNextSantaRunNumber,
-  getPromoCodeConfig,
-  applyDiscountPercent,
   RiojaOfficialCategory,
   RIOJA_CATEGORIES,
   getRiojaCategoryPrice,
@@ -56,7 +54,6 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
   const [age, setAge] = useState<number | ''>('');
   const [gender, setGender] = useState<Gender>('Mixto');
   const [email, setEmail] = useState('');
-  const [promoCode, setPromoCode] = useState('');
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   // Voucher upload state
@@ -80,14 +77,7 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
 
   const selectedCatConfig =
     RIOJA_CATEGORIES.find((c) => c.id === selectedCategory) || RIOJA_CATEGORIES[3];
-  const baseCategoryPrice = getRiojaCategoryPrice(selectedCategory);
-  const promoConfig = getPromoCodeConfig(promoCode);
-  const hasPromoCode = promoConfig !== null;
-  const hasInvalidPromoCode = promoCode.trim().length > 0 && !hasPromoCode;
-  const categoryPrice = applyDiscountPercent(
-    baseCategoryPrice,
-    promoConfig?.discountPercent ?? 0
-  );
+  const categoryPrice = getRiojaCategoryPrice(selectedCategory);
 
   useEffect(() => {
     if (errorMessage) {
@@ -201,10 +191,9 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
         emergencyContactPhone: '',
         willWearCostume: false,
         paymentMethod: 'Yape',
-        promoCode: promoConfig ? promoConfig.code : undefined,
-        paymentReference: promoConfig ? promoConfig.code : 'Yape Directo',
+        paymentReference: 'Yape Directo',
         amountPaid: categoryPrice,
-        hasPreviousDiscount: hasPromoCode,
+        hasPreviousDiscount: false,
         paymentStatus: 'No Verificado',
         disclaimerAccepted: true,
         modality: 'Presencial',
@@ -295,7 +284,6 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
       setWhatsapp('');
       setAge('');
       setEmail('');
-      setPromoCode('');
       setVoucherPreview(null);
       setVoucherFileName('');
       setVoucherFileSize('');
@@ -634,111 +622,55 @@ export const RiojaRegistrationForm: React.FC<RiojaRegistrationFormProps> = ({
                   <span className="font-bebas text-4xl text-amber-400 tabular-nums leading-none">
                     S/ {categoryPrice.toFixed(2)}
                   </span>
-                  {promoConfig && (
-                    <span className="text-xs font-mono text-neutral-500 line-through tabular-nums">
-                      S/ {baseCategoryPrice.toFixed(2)}
-                    </span>
-                  )}
                 </div>
-                {promoConfig && (
-                  <span className="text-[10px] font-mono font-bold text-emerald-400 block mt-0.5">
-                    -{promoConfig.discountPercent}% OFF ({promoConfig.code})
-                  </span>
-                )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5 flex items-center justify-between">
-                  <span>Código Promocional</span>
-                  <span
-                    className={`text-[10px] font-mono ${
-                      hasPromoCode
-                        ? 'text-emerald-400 font-bold'
-                        : hasInvalidPromoCode
-                          ? 'text-red-400 font-bold'
-                          : 'text-amber-400'
-                    }`}
-                  >
-                    {promoConfig
-                      ? `✓ ${promoConfig.discountPercent}% OFF Aplicado`
-                      : hasInvalidPromoCode
-                        ? 'Código no válido'
-                        : 'Opcional'}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                Adjuntar Voucher Yape (Opcional)
+              </label>
+              {voucherPreview ? (
+                <div className="px-3.5 py-2 rounded-xl bg-black border border-emerald-500/50 flex items-center justify-between gap-2 h-[46px]">
+                  <span className="text-xs font-bold text-emerald-300 truncate">
+                    ✓ {voucherFileName} ({voucherFileSize})
                   </span>
-                </label>
-                <input
-                  type="text"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value)}
-                  placeholder="Ingresa tu código promocional"
-                  className={`w-full bg-black border rounded-xl px-4 py-3 text-sm font-mono text-white placeholder-neutral-600 focus:outline-none transition ${
-                    hasPromoCode
-                      ? 'border-emerald-400 focus:border-emerald-300'
-                      : hasInvalidPromoCode
-                        ? 'border-red-500/80 focus:border-red-400'
-                        : 'border-neutral-800 focus:border-emerald-500'
-                  }`}
-                />
-                {promoConfig && (
-                  <span className="text-[11px] text-emerald-300 font-mono mt-1 block">
-                    ✓ Código válido: <strong>{promoConfig.code}</strong> — {promoConfig.discountPercent}% OFF aplicado (Pagarás S/ {categoryPrice.toFixed(2)})
-                  </span>
-                )}
-                {hasInvalidPromoCode && (
-                  <span className="text-[11px] text-red-400 font-mono mt-1 block">
-                    Código promocional no válido. Verifica tu código.
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Adjuntar Voucher Yape (Opcional)
-                </label>
-                {voucherPreview ? (
-                  <div className="px-3.5 py-2 rounded-xl bg-black border border-emerald-500/50 flex items-center justify-between gap-2 h-[46px]">
-                    <span className="text-xs font-bold text-emerald-300 truncate">
-                      ✓ {voucherFileName} ({voucherFileSize})
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setShowVoucherModal(true)}
-                        className="p-1.5 rounded-lg bg-neutral-900 text-neutral-200 hover:text-white cursor-pointer"
-                        title="Ver voucher"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setVoucherPreview(null);
-                          setVoucherFileName('');
-                          setVoucherFileSize('');
-                        }}
-                        className="p-1.5 rounded-lg bg-red-950/70 text-red-200 hover:bg-red-900 cursor-pointer"
-                        title="Quitar voucher"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowVoucherModal(true)}
+                      className="p-1.5 rounded-lg bg-neutral-900 text-neutral-200 hover:text-white cursor-pointer"
+                      title="Ver voucher"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVoucherPreview(null);
+                        setVoucherFileName('');
+                        setVoucherFileSize('');
+                      }}
+                      className="p-1.5 rounded-lg bg-red-950/70 text-red-200 hover:bg-red-900 cursor-pointer"
+                      title="Quitar voucher"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                ) : (
-                  <label className="flex items-center justify-center gap-2 px-4 h-[46px] rounded-xl border border-dashed border-emerald-500/40 hover:border-emerald-400 bg-black cursor-pointer transition text-xs font-bold text-emerald-300">
-                    <Upload className="w-4 h-4" />
-                    <span>{isReadingVoucher ? 'Leyendo voucher...' : 'Subir captura de Yape'}</span>
-                    <input
-                      type="file"
-                      accept="image/*,application/pdf"
-                      onChange={handleVoucherChange}
-                      disabled={isReadingVoucher}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
+                </div>
+              ) : (
+                <label className="flex items-center justify-center gap-2 px-4 h-[46px] rounded-xl border border-dashed border-emerald-500/40 hover:border-emerald-400 bg-black cursor-pointer transition text-xs font-bold text-emerald-300">
+                  <Upload className="w-4 h-4" />
+                  <span>{isReadingVoucher ? 'Leyendo voucher...' : 'Subir captura de Yape'}</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={handleVoucherChange}
+                    disabled={isReadingVoucher}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
 
             <p className="text-xs text-neutral-400 leading-relaxed">

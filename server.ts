@@ -529,15 +529,7 @@ app.post('/api/registrations', (req, res) => {
         ? 'Registro Manual (Sin Costo)'
         : 'Yape',
     ...(() => {
-      const SERVER_PROMO_CODES = [
-        { code: 'GO6K', discountPercent: 15 },
-        { code: 'AnllyArce18%', discountPercent: 18 },
-      ];
       const isManual = Boolean(newRunner.isManualEntry || newRunner.amountPaid === 0);
-      const rawPromo = String(newRunner.promoCode || '').trim().toUpperCase();
-      const matchedPromo = !isManual
-        ? SERVER_PROMO_CODES.find((p) => p.code.toUpperCase() === rawPromo) || null
-        : null;
       const applyDisc = (base: number, pct: number) =>
         pct > 0 ? Number((base * (1 - pct / 100)).toFixed(2)) : Number(base.toFixed(2));
       const baseRioja = /infante|junior|élite|elite|kids|500|1k|2k/i.test(
@@ -548,25 +540,20 @@ app.post('/api/registrations', (req, res) => {
       const isTarapotoNoShirt =
         !isRioja && /^sin\s*polo$/i.test(String(newRunner.tShirtSize || '').trim());
       const baseTarapoto = isTarapotoNoShirt ? 35.0 : 70.0;
-      const effectiveTarapotoPct = Math.max(
-        newRunner.hasPreviousDiscount ? 15 : 0,
-        matchedPromo?.discountPercent ?? 0
-      );
+      const effectiveTarapotoPct = !isRioja && newRunner.hasPreviousDiscount ? 15 : 0;
       return {
-        promoCode: matchedPromo ? matchedPromo.code : undefined,
+        promoCode: undefined,
         paymentReference: isManual
           ? 'Registro Manual Organizador'
-          : (newRunner.paymentReference || '').trim(),
+          : 'Yape Directo',
         amountPaid: isManual
           ? 0
-          : typeof newRunner.amountPaid === 'number' && newRunner.amountPaid > 0
-            ? newRunner.amountPaid
-            : isRioja
-              ? applyDisc(baseRioja, matchedPromo?.discountPercent ?? 0)
-              : applyDisc(baseTarapoto, effectiveTarapotoPct),
+          : isRioja
+            ? baseRioja
+            : applyDisc(baseTarapoto, effectiveTarapotoPct),
         hasPreviousDiscount: isManual
           ? false
-          : Boolean(newRunner.hasPreviousDiscount || matchedPromo !== null),
+          : Boolean(!isRioja && newRunner.hasPreviousDiscount),
       };
     })(),
     paymentStatus:
