@@ -150,14 +150,6 @@ export const SantaRunKitSection: React.FC<SantaRunKitSectionProps> = ({ onRegist
                     </span>
                   </div>
                 </div>
-
-                {/* 15% discount badge */}
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-red-950 border border-red-500/40 text-xs font-mono text-red-300">
-                  <Percent className="w-3.5 h-3.5 text-red-400" />
-                  <span>
-                    <strong>15% OFF (S/ 59.50 con polo)</strong> para inscritos de ediciones anteriores
-                  </span>
-                </div>
               </div>
 
               {/* Action Button */}

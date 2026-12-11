@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { X, CheckCircle2, ShieldCheck, Sparkles, Percent, Heart, MessageCircle, AlertCircle, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
 import { RunnerRegistration, PaymentMethod } from '../types/race';
-import { isPreviousOhanaParticipant, INITIAL_REGISTRATIONS } from '../data/initialRegistrations';
 import confetti from 'canvas-confetti';
 
 interface SantaRunRegistrationModalProps {
@@ -30,42 +29,10 @@ export const SantaRunRegistrationModal: React.FC<SantaRunRegistrationModalProps>
     disclaimerAccepted: true,
   });
 
-  const [hasDiscount, setHasDiscount] = useState(false);
-  const [recognizedRunnerName, setRecognizedRunnerName] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Live check when DNI changes
-  useEffect(() => {
-    const cleanDni = formData.dni.trim();
-    if (cleanDni.length >= 8) {
-      const match = INITIAL_REGISTRATIONS.find((r) => r.documentNumber.trim() === cleanDni);
-      if (match) {
-        setHasDiscount(true);
-        setRecognizedRunnerName(`${match.firstName} ${match.lastName}`);
-        // Auto-fill names if empty
-        if (!formData.firstName) {
-          setFormData((prev) => ({
-            ...prev,
-            firstName: match.firstName,
-            lastName: match.lastName,
-            email: prev.email || match.email || '',
-            whatsapp: prev.whatsapp || match.whatsapp || '',
-            emergencyContactName: prev.emergencyContactName || match.emergencyContactName || '',
-            emergencyContactPhone: prev.emergencyContactPhone || match.emergencyContactPhone || '',
-          }));
-        }
-      } else {
-        setHasDiscount(false);
-        setRecognizedRunnerName(null);
-      }
-    } else {
-      setHasDiscount(false);
-      setRecognizedRunnerName(null);
-    }
-  }, [formData.dni]);
-
-  const finalAmount = hasDiscount ? 59.50 : 70.00;
+  const finalAmount = 70.00;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,7 +93,7 @@ export const SantaRunRegistrationModal: React.FC<SantaRunRegistrationModalProps>
         medalDelivered: false,
         // Santa Run specific
         edition: 'santa-run-2026',
-        hasPreviousDiscount: hasDiscount,
+        hasPreviousDiscount: false,
         amountPaid: finalAmount,
         turkeyRaffleTicket: turkeyTicket,
         kitClaimed: false,
@@ -172,24 +139,6 @@ export const SantaRunRegistrationModal: React.FC<SantaRunRegistrationModalProps>
           </button>
         </div>
 
-        {/* Live discount banner when DNI matches previous edition */}
-        {hasDiscount && (
-          <div className="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-red-950/90 via-neutral-900 to-red-950/90 border border-red-500/50 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600 text-white font-bebas text-2xl font-black flex items-center justify-center shrink-0 shadow-md shadow-red-600/40">
-              15%
-            </div>
-            <div className="text-xs text-left">
-              <span className="font-bold text-white block">
-                ¡Beneficio Exclusivo Ohana Go Activado!
-              </span>
-              <span className="text-neutral-300">
-                {recognizedRunnerName ? `¡Hola ${recognizedRunnerName}! ` : ''}Por ser corredor de una edición anterior, tu tarifa tiene 15% de descuento: 
-                <strong className="text-red-400 ml-1">S/ 59.50</strong> (en vez de S/ 70.00).
-              </span>
-            </div>
-          </div>
-        )}
-
         {errorMessage && (
           <div className="mt-4 p-3 rounded-xl bg-red-950/80 border border-red-500 text-red-200 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -215,9 +164,6 @@ export const SantaRunRegistrationModal: React.FC<SantaRunRegistrationModalProps>
                 placeholder="Ingresa tu DNI"
                 className="w-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 text-sm focus:outline-none focus:border-red-500 transition font-mono"
               />
-              <span className="text-[10px] text-neutral-500 mt-1 block">
-                Si corriste la Halloween 5K, se te aplicará el 15% de descuento automáticamente.
-              </span>
             </div>
 
             <div>

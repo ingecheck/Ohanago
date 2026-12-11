@@ -150,12 +150,12 @@ export const EventKitSection: React.FC<EventKitSectionProps> = ({ onGoToRegister
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-red-950/70 border border-red-500/40 text-left sm:text-right">
-              <span className="text-xs font-bold text-red-300 block">
-                15% de Descuento (S/ 59.50)
+            <div className="p-3 rounded-2xl bg-amber-950/50 border border-amber-500/40 text-left sm:text-right">
+              <span className="text-xs font-bold text-amber-300 block">
+                Opción Sin Polo (S/ 35.00)
               </span>
               <span className="text-[11px] text-neutral-300 block mt-0.5">
-                Para atletas de ediciones anteriores de OHANA GO
+                Incluye medalla, gorro, mochila, hidratación y sorteo
               </span>
             </div>
           </div>

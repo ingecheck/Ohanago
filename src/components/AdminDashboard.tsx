@@ -204,6 +204,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editTShirtSizeValue, setEditTShirtSizeValue] = useState('M');
   const [editRaceCategoryValue, setEditRaceCategoryValue] = useState<RiojaOfficialCategory>('5K Libre');
   const [editPaymentStatusValue, setEditPaymentStatusValue] = useState<PaymentStatus>('No Verificado');
+  const [editApplyOfficialPrice, setEditApplyOfficialPrice] = useState(true);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const openEditRunnerModal = (runner: RunnerRegistration) => {
@@ -216,6 +217,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEditTShirtSizeValue(runner.tShirtSize || 'M');
     setEditRaceCategoryValue(normalizeRiojaCategory(runner.raceCategory));
     setEditPaymentStatusValue(runner.paymentStatus || 'No Verificado');
+    const runnerHasOldDiscount =
+      !isManualOrganizerRunner(runner) &&
+      (Boolean(runner.hasPreviousDiscount) ||
+        Boolean(runner.promoCode) ||
+        (typeof runner.amountPaid === 'number' &&
+          runner.amountPaid > 0 &&
+          runner.amountPaid <
+            (isRiojaRunner(runner)
+              ? getRiojaCategoryPrice(runner.raceCategory)
+              : getTarapotoBasePrice(runner))));
+    // Si está sin verificar o es Tarapoto Sin Polo con monto menor a S/ 35, activar por defecto tarifa oficial sin descuento
+    const shouldDefaultRemoveDiscount =
+      !runnerHasOldDiscount ||
+      runner.paymentStatus !== 'Verificado' ||
+      (isTarapotoNoShirtRunner(runner) && (runner.amountPaid ?? 0) < 35);
+    setEditApplyOfficialPrice(shouldDefaultRemoveDiscount);
   };
 
   const handleSaveRunnerEdit = async (e: React.FormEvent) => {
@@ -234,28 +251,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const newAge = Number(editAgeValue) || editingRunner.age || (editingIsRioja ? defaultRiojaAge : 25);
     const newTShirtSize = editingIsRioja ? undefined : (editTShirtSizeValue || 'M');
     const newRaceCategory = editingIsRioja ? editRaceCategoryValue : editingRunner.raceCategory;
-    const existingPromoConfig = !editingIsManual
-      ? getHistoricalPromoCodeConfig(editingRunner.promoCode)
-      : null;
+    const officialPrice = editingIsRioja
+      ? getRiojaCategoryPrice(editRaceCategoryValue)
+      : getTarapotoBasePrice({ edition: editingRunner.edition, tShirtSize: newTShirtSize });
+    const existingPromoConfig =
+      !editingIsManual && !editApplyOfficialPrice
+        ? getHistoricalPromoCodeConfig(editingRunner.promoCode)
+        : null;
     const preservedPromoCode = existingPromoConfig ? existingPromoConfig.code : '';
     const hadValidPromoCode = existingPromoConfig !== null;
-    const keepsOhanaDiscount = Boolean(editingRunner.hasPreviousDiscount) && !hadValidPromoCode;
-    const newHasDiscount = editingIsManual
+    const keepsOhanaDiscount =
+      !editApplyOfficialPrice && Boolean(editingRunner.hasPreviousDiscount) && !hadValidPromoCode;
+    const newHasDiscount = editingIsManual || editApplyOfficialPrice
       ? false
       : editingIsRioja
         ? hadValidPromoCode
         : hadValidPromoCode || keepsOhanaDiscount;
     const newAmountPaid = editingIsManual
       ? 0
-      : editingIsRioja
-        ? applyDiscountPercent(
-            getRiojaCategoryPrice(editRaceCategoryValue),
-            existingPromoConfig?.discountPercent ?? 0
-          )
-        : applyDiscountPercent(
-            getTarapotoBasePrice({ edition: editingRunner.edition, tShirtSize: newTShirtSize }),
-            Math.max(keepsOhanaDiscount ? 15 : 0, existingPromoConfig?.discountPercent ?? 0)
-          );
+      : editApplyOfficialPrice
+        ? officialPrice
+        : editingIsRioja
+          ? applyDiscountPercent(officialPrice, existingPromoConfig?.discountPercent ?? 0)
+          : applyDiscountPercent(
+              officialPrice,
+              Math.max(keepsOhanaDiscount ? 15 : 0, existingPromoConfig?.discountPercent ?? 0)
+            );
 
     const updatedRunner: RunnerRegistration = {
       ...editingRunner,
@@ -2962,12 +2983,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
 
-              {editingRunner.promoCode && (
-                <div className="px-3.5 py-2.5 rounded-xl bg-neutral-950 border border-neutral-800 text-xs text-neutral-300 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-neutral-400">Código histórico registrado:</span>
-                  <span className="font-mono font-bold text-violet-300">{editingRunner.promoCode}</span>
-                </div>
-              )}
+              {!isManualOrganizerRunner(editingRunner) &&
+                (Boolean(editingRunner.hasPreviousDiscount) ||
+                  Boolean(editingRunner.promoCode) ||
+                  (typeof editingRunner.amountPaid === 'number' &&
+                    editingRunner.amountPaid > 0 &&
+                    editingRunner.amountPaid <
+                      (isRiojaRunner(editingRunner)
+                        ? getRiojaCategoryPrice(editRaceCategoryValue)
+                        : getTarapotoBasePrice({
+                            edition: editingRunner.edition,
+                            tShirtSize: editTShirtSizeValue,
+                          })))) && (
+                  <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-950/35 border border-amber-500/40 text-xs text-amber-100 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editApplyOfficialPrice}
+                      onChange={(e) => setEditApplyOfficialPrice(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-amber-500 shrink-0"
+                    />
+                    <span>
+                      <strong className="text-amber-300 block">
+                        Quitar descuento y aplicar tarifa oficial (S/{' '}
+                        {(isRiojaRunner(editingRunner)
+                          ? getRiojaCategoryPrice(editRaceCategoryValue)
+                          : getTarapotoBasePrice({
+                              edition: editingRunner.edition,
+                              tShirtSize: editTShirtSizeValue,
+                            })
+                        ).toFixed(2)}
+                        )
+                      </strong>
+                      <span className="text-[11px] text-neutral-300">
+                        Actual registrado: S/ {getRunnerBillableAmount(editingRunner).toFixed(2)}
+                        {editingRunner.promoCode ? ` (${editingRunner.promoCode})` : ''}
+                      </span>
+                    </span>
+                  </label>
+                )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-neutral-800">
                 <button

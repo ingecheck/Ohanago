@@ -97,14 +97,14 @@ export const UpcomingRaceTeaser: React.FC<UpcomingRaceTeaserProps> = ({
                   S/ 70.00
                 </div>
 
-                {/* 15% discount for previous editions */}
+                {/* Sin Polo official option */}
                 <div className="mt-3 pt-3 border-t border-red-500/40 rounded-2xl bg-black/80 p-2.5 flex items-center justify-between text-left gap-2">
                   <span className="font-bebas text-2xl text-amber-400 font-black shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                    15% OFF
+                    S/ 35.00
                   </span>
                   <p className="text-[11px] text-neutral-300 leading-tight">
-                    <strong className="text-white block">Participantes anteriores OHANA GO</strong>
-                    <span>(Ej. Halloween 5K con tu DNI)</span>
+                    <strong className="text-white block">Opción Sin Polo (Tarapoto)</strong>
+                    <span>Medalla, gorro, mochila y sorteo</span>
                   </p>
                 </div>
               </div>

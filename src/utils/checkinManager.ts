@@ -318,13 +318,10 @@ export function normalizeRiojaCategory(category?: string | null): RiojaOfficialC
 export function getRunnerBillableAmount(r: Partial<RunnerRegistration>): number {
   if (isManualOrganizerRunner(r)) return 0;
   if (typeof r.amountPaid === 'number' && r.amountPaid > 0) return r.amountPaid;
-  const promoDiscount = getPromoDiscountPercent(r.promoCode);
   if (isRiojaRunner(r)) {
-    return applyDiscountPercent(getRiojaCategoryPrice(r.raceCategory), promoDiscount);
+    return getRiojaCategoryPrice(r.raceCategory);
   }
-  const baseTarapoto = getTarapotoBasePrice(r);
-  const effectiveDiscount = Math.max(r.hasPreviousDiscount ? 15 : 0, promoDiscount);
-  return applyDiscountPercent(baseTarapoto, effectiveDiscount);
+  return getTarapotoBasePrice(r);
 }
 
 /**
@@ -390,17 +387,14 @@ export function buildOrderedFirestoreRunnerDoc(runner: RunnerRegistration): Reco
       : sanitizeTextOnlyField(runner.paymentReference),
     amountPaid: isManual
       ? 0
-      : typeof runner.amountPaid === 'number'
+      : typeof runner.amountPaid === 'number' && runner.amountPaid > 0
         ? runner.amountPaid
         : isRioja
-          ? applyDiscountPercent(getRiojaCategoryPrice(cleanCategory), promoDiscountPct)
-          : applyDiscountPercent(
-              getTarapotoBasePrice(runner),
-              Math.max(runner.hasPreviousDiscount ? 15 : 0, promoDiscountPct)
-            ),
+          ? getRiojaCategoryPrice(cleanCategory)
+          : getTarapotoBasePrice(runner),
     hasPreviousDiscount: isManual
       ? false
-      : Boolean(runner.hasPreviousDiscount || hasValidPromo),
+      : Boolean(runner.hasPreviousDiscount),
     paymentStatus: runner.paymentStatus || (isManual ? 'Verificado' : 'No Verificado'),
     ...(sanitizeTextOnlyField(runner.turkeyRaffleTicket)
       ? { turkeyRaffleTicket: sanitizeTextOnlyField(runner.turkeyRaffleTicket) }

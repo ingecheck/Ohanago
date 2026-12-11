@@ -100,7 +100,7 @@ export const EventHero: React.FC<EventHeroProps> = ({
             className="px-7 py-4 rounded-2xl bg-neutral-950/90 hover:bg-neutral-900 border-2 border-red-500/50 hover:border-red-400 text-red-200 hover:text-white font-bebas text-xl sm:text-2xl uppercase tracking-wider transition-all duration-200 transform hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer backdrop-blur-md font-black shadow-lg"
           >
             <Gift className="w-5 h-5 text-amber-400" />
-            <span>Ver Kit & Descuento 15%</span>
+            <span>Ver Kit & Tarifas</span>
           </button>
 
           {onOpenCompetitorLogin && (

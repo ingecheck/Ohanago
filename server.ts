@@ -530,8 +530,6 @@ app.post('/api/registrations', (req, res) => {
         : 'Yape',
     ...(() => {
       const isManual = Boolean(newRunner.isManualEntry || newRunner.amountPaid === 0);
-      const applyDisc = (base: number, pct: number) =>
-        pct > 0 ? Number((base * (1 - pct / 100)).toFixed(2)) : Number(base.toFixed(2));
       const baseRioja = /infante|junior|élite|elite|kids|500|1k|2k/i.test(
         String(newRunner.raceCategory || '')
       )
@@ -540,7 +538,6 @@ app.post('/api/registrations', (req, res) => {
       const isTarapotoNoShirt =
         !isRioja && /^sin\s*polo$/i.test(String(newRunner.tShirtSize || '').trim());
       const baseTarapoto = isTarapotoNoShirt ? 35.0 : 70.0;
-      const effectiveTarapotoPct = !isRioja && newRunner.hasPreviousDiscount ? 15 : 0;
       return {
         promoCode: undefined,
         paymentReference: isManual
@@ -550,10 +547,8 @@ app.post('/api/registrations', (req, res) => {
           ? 0
           : isRioja
             ? baseRioja
-            : applyDisc(baseTarapoto, effectiveTarapotoPct),
-        hasPreviousDiscount: isManual
-          ? false
-          : Boolean(!isRioja && newRunner.hasPreviousDiscount),
+            : baseTarapoto,
+        hasPreviousDiscount: false,
       };
     })(),
     paymentStatus:

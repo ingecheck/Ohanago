@@ -16,7 +16,6 @@ import {
   Heart,
   Loader2,
   Check,
-  Percent,
   ChevronDown,
   Upload,
   Image as ImageIcon,
@@ -33,7 +32,6 @@ import {
   fetchRegistrationsFirestore,
   mergeRegistrationsLists,
   reserveNextSantaRunNumber,
-  applyDiscountPercent,
   TARAPOTO_NO_SHIRT_VALUE,
   TARAPOTO_WITH_SHIRT_PRICE,
   TARAPOTO_NO_SHIRT_PRICE,
@@ -142,40 +140,13 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
     setPersonalPhotoSize('');
   };
 
-  // Discount detection
-  const [hasPreviousDiscount, setHasPreviousDiscount] = useState(false);
-  const [discountChecked, setDiscountChecked] = useState(false);
-
   // Submission states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState<string>('Procesando Inscripción...');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Base price: Con Polo S/ 70.00 | Sin Polo S/ 35.00 (15% descuento automático Ohana Go por DNI si aplica)
-  const regularPrice = includeShirt ? TARAPOTO_WITH_SHIRT_PRICE : TARAPOTO_NO_SHIRT_PRICE;
-  const appliedDiscountPercent = hasPreviousDiscount ? 15 : 0;
-  const hasAnyDiscount = appliedDiscountPercent > 0;
-  const finalPrice = applyDiscountPercent(regularPrice, appliedDiscountPercent);
-
-  // Real-time check for previous edition discount when DNI is entered
-  useEffect(() => {
-    const cleanDni = documentNumber.trim().replace(/\D/g, '');
-    if (cleanDni.length >= 8) {
-      try {
-        const stored = getStoredRegistrations();
-        const found = stored.some(
-          (r) => r.documentNumber?.replace(/\D/g, '') === cleanDni
-        );
-        setHasPreviousDiscount(found);
-        setDiscountChecked(true);
-      } catch (e) {
-        setHasPreviousDiscount(false);
-      }
-    } else {
-      setHasPreviousDiscount(false);
-      setDiscountChecked(false);
-    }
-  }, [documentNumber]);
+  // Tarifas oficiales vigentes sin descuentos: Con Polo S/ 70.00 | Sin Polo S/ 35.00
+  const finalPrice = includeShirt ? TARAPOTO_WITH_SHIRT_PRICE : TARAPOTO_NO_SHIRT_PRICE;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,7 +214,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
         paymentMethod: 'Yape',
         paymentReference: 'Yape Directo',
         amountPaid: finalPrice,
-        hasPreviousDiscount: hasAnyDiscount,
+        hasPreviousDiscount: false,
         paymentStatus: 'No Verificado',
         turkeyRaffleTicket: `PAVO-${String(nextSantaNum).padStart(4, '0')}`,
         disclaimerAccepted: true,
@@ -441,7 +412,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
           </div>
         </div>
 
-        {/* Price & Discount Indicator */}
+        {/* Official Price Indicator */}
         <div className="mb-8 p-4 rounded-2xl bg-neutral-900/90 border border-red-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0">
@@ -449,34 +420,19 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
             </div>
             <div>
               <span className="text-xs font-mono uppercase text-neutral-400 block font-bold">
-                Inversión · {includeShirt ? 'Con Polo Oficial' : 'Opción Sin Polo'}
+                Tarifa Oficial · {includeShirt ? 'Con Polo Oficial' : 'Opción Sin Polo'}
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="font-bebas text-3xl sm:text-4xl text-white font-black">
                   S/ {finalPrice.toFixed(2)}
                 </span>
-                {hasAnyDiscount && (
-                  <span className="text-xs text-neutral-400 line-through font-mono">
-                    S/ {regularPrice.toFixed(2)}
-                  </span>
-                )}
               </div>
             </div>
           </div>
 
-          {hasAnyDiscount ? (
-            <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono flex items-center gap-2">
-              <Percent className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>
-                <strong>¡{appliedDiscountPercent}% de descuento aplicado!</strong>{' '}
-                Reconocido como atleta Ohana Go
-              </span>
-            </div>
-          ) : (
-            <div className="text-xs text-neutral-400 font-mono text-center sm:text-right">
-              <span>¿Corriste en Halloween 5K? Ingresa tu DNI abajo para activar tu 15% de descuento automático</span>
-            </div>
-          )}
+          <div className="text-xs text-neutral-400 font-mono text-center sm:text-right">
+            <span>Tarifa oficial vigente · Incluye medalla finisher, gorro, mochila, hidratación y sorteo del pavo</span>
+          </div>
         </div>
 
         {/* Error notification */}
@@ -551,9 +507,6 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
               <div className="sm:col-span-2">
                 <label className="block text-xs font-mono text-neutral-300 uppercase mb-1.5 font-bold flex items-center justify-between">
                   <span>Número de Documento *</span>
-                  {hasPreviousDiscount && (
-                    <span className="text-[10px] text-amber-400 font-bold lowercase">★ 15% descuento verificado</span>
-                  )}
                 </label>
                 <input
                   type="text"
@@ -564,11 +517,7 @@ export const RegistrationForm: React.FC<RegistrationFormProps> = ({
                   value={documentNumber}
                   onChange={(e) => setDocumentNumber(e.target.value)}
                   placeholder="Ej: 47372037"
-                  className={`w-full px-4 py-3 rounded-xl bg-neutral-900 border text-white placeholder-neutral-500 text-sm focus:outline-none transition backdrop-blur-md ${
-                    hasPreviousDiscount
-                      ? 'border-amber-400 focus:ring-2 focus:ring-amber-400/20'
-                      : 'border-neutral-800 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                  }`}
+                  className="w-full px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder-neutral-500 text-sm focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition backdrop-blur-md"
                 />
               </div>
             </div>

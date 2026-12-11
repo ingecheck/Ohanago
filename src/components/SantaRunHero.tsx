@@ -197,23 +197,23 @@ export const SantaRunHero: React.FC<SantaRunHeroProps> = ({
               </div>
             </div>
 
-            {/* Special Promo Banner */}
+            {/* Official Tarapoto Pricing Banner */}
             <div className="p-3.5 rounded-2xl bg-gradient-to-r from-red-950/80 via-neutral-950 to-neutral-900 border border-red-500/40 flex items-center justify-between gap-3 text-left">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-600 text-white font-bebas text-xl font-black flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
-                  15%
+                <div className="px-2.5 h-10 rounded-xl bg-red-600 text-white font-bebas text-xl font-black flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
+                  S/ 35 · 70
                 </div>
                 <div>
                   <span className="font-bold text-white text-xs sm:text-sm block">
-                    15% de descuento especial
+                    Tarifas Oficiales Tarapoto
                   </span>
                   <span className="text-[11px] text-neutral-400 block font-sans">
-                    Para atletas de anteriores ediciones de OHANA GO (Pagan S/ 59.50)
+                    Con Polo Oficial S/ 70.00 · Opción Sin Polo S/ 35.00
                   </span>
                 </div>
               </div>
-              <span className="font-mono text-xs font-bold text-red-400 uppercase shrink-0 bg-red-950 px-2 py-1 rounded border border-red-500/30">
-                Válido con tu DNI
+              <span className="font-mono text-xs font-bold text-amber-300 uppercase shrink-0 bg-amber-950/70 px-2 py-1 rounded border border-amber-500/30">
+                Incluye Sorteo
               </span>
             </div>
 

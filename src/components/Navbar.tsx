@@ -156,14 +156,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => handleNavClick('formulario-registro', 'Inscripción')}
             className="w-full text-left py-2.5 px-3 rounded-xl bg-red-600/20 border border-red-500/50 text-sm font-black uppercase tracking-wider text-red-300"
           >
-            ⚡ Inscríbete Ahora (S/ 70 · 15% OFF Anteriores)
+            ⚡ Inscríbete Ahora (S/ 35 · S/ 70)
           </button>
 
           <button
             onClick={() => handleNavClick('ediciones', 'Kit & Precios')}
             className="w-full text-left py-2.5 text-sm font-bold uppercase tracking-wider text-neutral-200 border-b border-white/5"
           >
-            🎁 Kit Oficial & S/ 70.00
+            🎁 Kit Oficial & Tarifas
           </button>
 
           {onOpenCompetitorLogin && (

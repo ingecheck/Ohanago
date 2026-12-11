@@ -189,7 +189,7 @@ export const OhanaHubLanding: React.FC<OhanaHubLandingProps> = ({
 
                   <div className="flex items-center gap-2 text-xs text-amber-300/90 font-medium">
                     <Gift className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>15% de descuento automático (S/ 59.50) para atletas de ediciones anteriores.</span>
+                    <span>Modalidad Con Polo (S/ 70.00) o Sin Polo (S/ 35.00) · Incluye Sorteo del Pavo.</span>
                   </div>
                 </div>
 
